@@ -111,3 +111,21 @@ test('Adornus four specbooks supply distinct series and door styles without pric
  assert.match(cabinetSelectionText(selection),/Collection: Metropolitan Series/);
  assert.match(cabinetSelectionText(selection),/Door style: Shaker/);
 });
+
+test('cabinet photo data stays price-free and maps exact styles', () => {
+  const featuredBrands = ['adornus', 'fabuwood', 'jk', 'vita'];
+  for (const slug of featuredBrands) {
+    const brand = cabinetBrands.find(item => item.slug === slug);
+    assert.ok(brand, slug + ' is present');
+    assert.ok(brand.image?.startsWith('https://'), slug + ' has a photo URL');
+  }
+  assert.ok(cabinetBrands.every(brand => !('price' in brand) && !('cost' in brand)));
+  assert.ok(cabinetBrands.every(brand => brand.styles.every(style => !('price' in style) && !('cost' in style))));
+  const vita = cabinetBrands.find(brand => brand.slug === 'vita');
+  assert.ok(vita?.styles.find(style => style.slug === 'emerald-white')?.image);
+  assert.equal(vita?.styles.find(style => style.slug === 'emerald-gray')?.image, undefined);
+  const jk = cabinetBrands.find(brand => brand.slug === 'jk');
+  assert.ok(jk?.styles.find(style => style.slug === 'e-series-dove')?.image);
+  const adornus = cabinetBrands.find(brand => brand.slug === 'adornus');
+  assert.ok(adornus?.styles.find(style => style.slug === 'essential-series-fresno')?.image);
+});
