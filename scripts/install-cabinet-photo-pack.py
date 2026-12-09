@@ -65,6 +65,12 @@ def main(archive_path: str):
         found = re.search(r"\{\s*slug:\s*'([^']+)'",line)
         if found and found.group(1) in BRANDS and "styles:" in line:
             current_brand = found.group(1)
+            # Use an exact catalog door photo as the hero only if the brand
+            # has no existing verified hero photo. This avoids unrelated imagery.
+            first_style = next((url for (brand, style), url in mapping.items()
+                                if brand == current_brand), None)
+            if first_style and not image_prop.search(line):
+                line = line.replace(", styles:", ", image: '" + first_style + "', styles:", 1)
         elif found and current_brand:
             key = (current_brand,found.group(1))
             if key in mapping:
