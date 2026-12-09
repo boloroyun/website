@@ -7,6 +7,9 @@ const host = 'http://127.0.0.1:3100';
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
 const captured = [];
+const browserErrors = [];
+page.on('pageerror', error => browserErrors.push(String(error)));
+page.on('console', msg => { if (msg.type() === 'error') browserErrors.push(msg.text().slice(0,350)); });
 await page.setRequestInterception(true);
 page.on('request', async request => {
   const url = request.url();
@@ -53,8 +56,14 @@ try {
   await page.type('#name', 'CI Test Customer');
   await page.type('#email', 'ci-example@invalid.test');
   await page.click('button[type="submit"]');
-  await page.waitForFunction(() => window.location.pathname !== '/quote', {timeout:20000});
+  try {
+    await page.waitForFunction(() => captured.length > 0 || window.location.pathname !== '/quote', {timeout:20000});
+  } catch (error) {
+    const details = await page.evaluate(() => ({ pathname: location.pathname, body: document.body.innerText.slice(-650), valid: document.querySelector('form')?.checkValidity(), fields: [...document.querySelectorAll('input,textarea')].filter(e => !e.checkValidity()).map(e => ({name:e.name,id:e.id,message:e.validationMessage})) }));
+    throw new Error('Mock quote POST not observed: ' + JSON.stringify({details,browserErrors,captured:captured.length}), {cause:error});
+  }
   assert.equal(captured.length, 1, 'exactly one mocked quote submitted');
+  await page.waitForFunction(() => window.location.pathname !== '/quote', {timeout:20000});
   assert.match(captured[0].notes, /Cabinet brand: Bryce Cabinetry/);
   assert.match(captured[0].notes, /Door style: White Shaker/);
   assert.equal(captured[0].email, 'ci-example@invalid.test');
