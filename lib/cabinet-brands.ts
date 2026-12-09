@@ -10,6 +10,7 @@ export interface CabinetBrand {
   name: string;
   image?: string;
   guide?: string;
+  collections?: string[];
   styles: CabinetStyle[];
 }
 // Only owner-confirmed offerings. Add approved images and guides here.
@@ -19,8 +20,12 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: 'cabinetsall', name: 'Cabinetsall Cabinetry', styles: [] },
   { slug: 'cnc', name: 'CNC Cabinetry', styles: [] },
   { slug: 'craft', name: 'Craft Cabinetry', styles: [] },
+  { slug: 'ecowood-usa', name: 'Ecowood USA INC', styles: [] },
+  { slug: 'fabuwood', name: 'Fabuwood', collections: ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela'], styles: [] },
   { slug: 'forevermore', name: 'Forevermore Cabinetry', styles: [] },
+  { slug: 'golden-home', name: 'Golden Home', styles: [] },
   { slug: 'jk', name: 'J&K Cabinetry', styles: [] },
+  { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
   { slug: 'vita', name: 'Vita Cabinetry', styles: [] },
 ];
 export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle) {
