@@ -146,3 +146,19 @@ test('Adornus finish selection carries into a quote and rejects unlisted finishe
   assert.doesNotMatch(cabinetSelectionText(invalid), /Not a real finish/);
   assert.ok(!cabinetQuoteHref(brand, style, 'Not a real finish').includes('cabinetFinish='));
 });
+
+
+test('Fabuwood owner-supplied 2026 photo ZIP provides ten explicit Allure and Quest door-finish matches', () => {
+  const brand = cabinetBrands.find(b => b.slug === 'fabuwood');
+  assert.ok(brand);
+  const expected = ["allure-fusion-frost","allure-galaxy-dove","allure-lavari-indigo","allure-luna-frost","allure-luxe-frost","allure-nexus-frost","quest-imperio-frost","quest-galaxy-stone","quest-fusion-linen","quest-luna-stone"];
+  assert.deepEqual(brand.styles.map(s => s.slug), expected);
+  assert.ok(brand.styles.every(s => !('price' in s) && !('cost' in s)));
+  const selected = brand.styles.find(s => s.slug === 'allure-lavari-indigo');
+  assert.ok(selected);
+  const selection = cabinetSelection('fabuwood', selected.slug);
+  assert.ok(selection);
+  assert.match(cabinetSelectionText(selection), /Collection: Allure/);
+  assert.match(cabinetSelectionText(selection), /Door style: Lavari/);
+  assert.match(cabinetSelectionText(selection), /Finish: Indigo/);
+});
