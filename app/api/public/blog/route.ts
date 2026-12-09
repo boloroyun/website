@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
         id: post.category.id,
         name: post.category.name,
         slug: post.category.slug,
-        description: post.category.description,
+        description: undefined, // Not present in the current BlogCategory schema
         color: post.category.color,
       },
       tags: post.tags.map((blogPostTag) => ({

@@ -63,7 +63,7 @@ export const LazyCartDrawer = dynamic(() => import('./CartDrawer'), {
   ssr: false,
 });
 
-export const LazyFileUploader = dynamic(() => import('./quote/FileUploader'), {
+export const LazyFileUploader = dynamic<React.ComponentProps<typeof import('./quote/FileUploader').FileUploader>>(() => import('./quote/FileUploader').then(module => module.FileUploader), {
   loading: () => (
     <div className="border-2 border-dashed border-gray-300 rounded-lg p-8">
       <div className="animate-pulse text-center">
