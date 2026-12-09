@@ -40,6 +40,7 @@ export async function GET(request: NextRequest) {
 
     const searchResults = await prisma.product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         OR: [
           {
             title: {

@@ -10,6 +10,8 @@ export function cabinetMenu(href: string, existing: MenuLink[] = []): MenuLink[]
   return [{ name: 'View All Cabinets', href }, { name: 'Shop by Brand', href: '/cabinets/brands' }, ...ordered, ...remaining.filter(x => !ordered.includes(x))];
 }
 export function withCabinetMenu<T extends { name: string; href: string; hasSubmenu?: boolean; submenu?: MenuLink[] }>(items: T[]): T[] {
-  return items.map(item => item.name.toLowerCase() === 'cabinets' || item.href === '/category/cabinets'
+  const withCabinets = items.some(item => item.name.toLowerCase() === 'cabinets' || item.href === '/category/cabinets')
+    ? items : [...items, { name: 'CABINETS', href: '/category/cabinets' } as T];
+  return withCabinets.map(item => item.name.toLowerCase() === 'cabinets' || item.href === '/category/cabinets'
     ? { ...item, hasSubmenu: true, submenu: cabinetMenu(item.href, item.submenu) } : item);
 }

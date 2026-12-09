@@ -2,7 +2,7 @@ import {
   getProductsByType,
   ProductTypeSection,
 } from '@/actions/product-types.actions';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import ProductTypePageClient from '@/components/products/ProductTypePageClient';
 import { Suspense } from 'react';
 import ProductsPageSkeleton from '@/components/products/ProductsPageSkeleton';
@@ -47,6 +47,7 @@ export default async function ProductTypePage({
   params,
 }: ProductTypePageProps) {
   const { type } = params;
+  if (type === 'cabinets') redirect('/cabinets/brands');
 
   console.log(`🔍 Loading ${type} products page...`);
 

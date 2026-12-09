@@ -1,5 +1,5 @@
 import { getAllProducts } from '@/actions/products.actions';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import ProductCard from '@/components/home/ProductCard';
 import Image from 'next/image';
 
@@ -18,6 +18,7 @@ export default async function SubCategoryPage({
   params,
 }: SubCategoryPageProps) {
   const { slug, subcategory } = params;
+  if (slug.toLowerCase() === 'cabinets') redirect('/cabinets/brands');
 
   try {
     // Lazy Prisma initialization
