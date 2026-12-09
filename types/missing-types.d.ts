@@ -13,7 +13,6 @@ declare module 'json5';
 declare module 'keyv';
 declare module 'mdast';
 declare module 'ms';
-declare module 'nodemailer';
 declare module 'prop-types';
 declare module 'responselike';
 declare module 'unist';
