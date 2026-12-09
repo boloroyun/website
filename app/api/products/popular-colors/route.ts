@@ -15,6 +15,7 @@ export async function GET() {
     // Get products that have colors and are popular
     const productsWithColors = await prisma.product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         colors: {
           isEmpty: false, // Only products that have colors
         },

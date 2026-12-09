@@ -210,6 +210,8 @@ export async function getAllProductsByType() {
 
     // Classify and organize categories and products
     categories.forEach((category) => {
+      // Legacy cabinet products remain stored, but are not offered in the public catalog.
+      if (category.slug.toLowerCase() === 'cabinets') return;
       const productType = classifyProductType(category.name, category.slug);
       const section = sections.get(productType);
 

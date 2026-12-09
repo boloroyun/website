@@ -46,6 +46,8 @@ const ProductPage = async ({ params }: ProductPageProps) => {
   }
 
   const product = productResult.data;
+  // Retain historical orders and quotes; hide legacy cabinet detail pages publicly.
+  if (product.category?.slug?.toLowerCase() === 'cabinets') notFound();
 
   // Fetch related products organized by categories
   const relatedProductsResult = await getRelatedProductsByCategory(

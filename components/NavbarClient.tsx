@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { cabinetMenu } from '@/lib/cabinet-navigation';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import Image from 'next/image';
 import MobileNavMenu from './MobileNavMenu';
 import UserNavSection from './UserNavSection';
@@ -243,6 +245,18 @@ const NavbarClient = () => {
               </div>
             </div>
 
+            <div className="hidden lg:flex justify-center mt-2">
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">Cabinets ▾</button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-64 p-1">
+                  {cabinetMenu(navItems.find(i => i.href === '/category/cabinets')?.href || '/category/cabinets', navItems.find(i => i.href === '/category/cabinets')?.submenu).map(item => (
+                    <Link key={item.href} href={item.href} className="block px-4 py-2 text-sm rounded hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">{item.name}</Link>
+                  ))}
+                </PopoverContent>
+              </Popover>
+            </div>
             {/* Desktop Navigation Menu - Hidden as requested */}
             {/* <div
             className={`hidden lg:flex justify-center mt-2 transition-all duration-300 ${

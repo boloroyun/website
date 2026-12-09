@@ -31,6 +31,7 @@ export async function getBestSellers(limit: number = 10) {
         console.log(`🏆 Fetching best seller products (limit: ${limit})...`);
 
         const bestSellers = await getPrisma().product.findMany({
+          where: { category: { is: { slug: { not: 'cabinets' } } } },
           orderBy: [
             { featured: 'desc' },
             { bestSeller: 'desc' },
@@ -139,6 +140,7 @@ export async function getFeaturedProducts(limit: number = 8) {
     const featuredProducts = await getPrisma().product.findMany({
       where: {
         featured: true,
+        category: { is: { slug: { not: 'cabinets' } } },
       },
       orderBy: [
         { rating: 'desc' },
@@ -205,6 +207,7 @@ export async function getNewArrivals(limit: number = 10) {
     const fetchLimit = Math.max(limit * 2, 30); // Fetch at least 30 or double the limit
 
     const newArrivals = await getPrisma().product.findMany({
+      where: { category: { is: { slug: { not: 'cabinets' } } } },
       orderBy: [
         { createdAt: 'desc' },
         { featured: 'desc' },
@@ -340,7 +343,7 @@ export async function getAllProducts(options?: {
   try {
     console.log('📦 Fetching all products with filters:', options);
 
-    const whereClause: any = {};
+    const whereClause: any = { category: { is: { slug: { not: 'cabinets' } } } };
 
     if (options?.categoryId) {
       whereClause.categoryId = options.categoryId;
@@ -395,6 +398,7 @@ export async function searchProducts(keyword: string, limit: number = 20) {
 
     const searchResults = await getPrisma().product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         OR: [
           {
             title: {
@@ -497,6 +501,7 @@ export async function getPopularColors() {
     // Get products that have colors and are popular
     const productsWithColors = await getPrisma().product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         colors: {
           isEmpty: false, // Only products that have colors
         },
@@ -578,6 +583,7 @@ export async function getTrendingSearches() {
     // Get top brands from best-selling products
     const topBrands = await getPrisma().product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         brand: {
           not: null,
         },
@@ -615,6 +621,7 @@ export async function getTrendingSearches() {
     // Get popular product keywords from best sellers
     const bestSellingProducts = await getPrisma().product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         OR: [{ bestSeller: true }, { featured: true }, { sold: { gt: 5 } }],
       },
       select: {
@@ -691,6 +698,7 @@ export async function getTopProductsByCategory(
   categorySlug: string,
   limit: number = 4
 ) {
+  if (categorySlug.toLowerCase() === 'cabinets') return { success: true, data: [] };
   return withCache(
     CACHE_KEYS.TOP_PRODUCTS_BY_CATEGORY(categorySlug, limit),
     async () => {

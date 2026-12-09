@@ -13,6 +13,7 @@ export async function GET() {
     // Get top brands from best-selling products
     const topBrands = await prisma.product.findMany({
       where: {
+        category: { is: { slug: { not: 'cabinets' } } },
         brand: {
           not: null,
         },
@@ -45,6 +46,7 @@ export async function GET() {
 
     // Get top categories
     const topCategories = await prisma.category.findMany({
+      where: { slug: { not: 'cabinets' } },
       select: {
         name: true,
         _count: {

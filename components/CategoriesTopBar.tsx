@@ -54,7 +54,7 @@ const CategoriesTopBar= ({ categories }) => {
                           View All {category.name}
                         </Link>
                         <div className="border-t border-gray-100 my-1" />
-                        {category.submenu.map((subItem) => (
+                        {category.submenu.filter(subItem => subItem.href !== category.href).map((subItem) => (
                           <Link
                             key={subItem.name}
                             href={subItem.href}

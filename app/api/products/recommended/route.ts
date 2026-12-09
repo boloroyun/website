@@ -13,6 +13,7 @@ export async function GET() {
     console.log('🏆 Fetching best seller products (limit: 4)...');
 
     const bestSellers = await prisma.product.findMany({
+      where: { category: { is: { slug: { not: 'cabinets' } } } },
       orderBy: [
         { featured: 'desc' },
         { bestSeller: 'desc' },

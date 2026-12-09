@@ -21,6 +21,7 @@ import { MdFace4 } from 'react-icons/md';
 import { useAtom } from 'jotai';
 import { hamburgerMenuState } from './store';
 import Link from 'next/link';
+import { withCabinetMenu } from '@/lib/cabinet-navigation';
 import Image from 'next/image';
 
 export interface NavItem {
@@ -135,20 +136,18 @@ const MobileNavMenu = ({ navItems }: MobileNavMenuProps) => {
 
         {/* Menu items with submenus */}
         <div className="space-y-4">
-          {navItems.map((item) => (
+          {withCabinetMenu(navItems).map((item) => (
             <div key={item.name}>
               <div
                 className="flex items-center justify-between py-2 border-b border-b-gray-300 text-black cursor-pointer"
-                onClick={() =>
-                  item.hasSubmenu
-                    ? toggleSubmenu(item.name)
-                    : setHamMenuOpen(false)
-                }
               >
                 <Link
                   href={item.href}
                   className="flex text-black items-center space-x-4 flex-1"
-                  onClick={() => !item.hasSubmenu && setHamMenuOpen(false)}
+                  onClick={(event) => {
+                    if (item.hasSubmenu) { event.preventDefault(); toggleSubmenu(item.name); }
+                    else setHamMenuOpen(false);
+                  }}
                 >
                   {item.hasLogo ? (
                     <div className="relative w-6 h-6 mr-2">
@@ -166,13 +165,13 @@ const MobileNavMenu = ({ navItems }: MobileNavMenuProps) => {
                   <span className="font-medium">{item.name}</span>
                 </Link>
                 {item.hasSubmenu && (
-                  <div>
+                  <button type="button" aria-label={'Toggle ' + item.name + ' submenu'} aria-expanded={activeSubmenu === item.name} onClick={() => toggleSubmenu(item.name)}>
                     {activeSubmenu === item.name ? (
                       <ChevronDown size={20} />
                     ) : (
                       <ChevronRight size={20} />
                     )}
-                  </div>
+                  </button>
                 )}
               </div>
 
