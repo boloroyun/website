@@ -42,7 +42,7 @@ export async function createLoginOTP(
       where: {
         email: email.toLowerCase(),
         expires: { gt: new Date() },
-        usedAt: undefined, // MongoDB requires undefined, not null
+        OR: [{ usedAt: null }, { usedAt: { isSet: false } }],
       },
     });
 
@@ -95,7 +95,7 @@ export async function verifyLoginOTP(
         email: email.toLowerCase(),
         otpHash,
         expires: { gt: new Date() }, // Not expired
-        usedAt: undefined, // Not used (MongoDB requires undefined, not null)
+        OR: [{ usedAt: null }, { usedAt: { isSet: false } }],
       },
     });
 
@@ -105,7 +105,7 @@ export async function verifyLoginOTP(
         where: {
           email: email.toLowerCase(),
           expires: { gt: new Date() },
-          usedAt: undefined, // MongoDB requires undefined, not null
+          OR: [{ usedAt: null }, { usedAt: { isSet: false } }],
         },
         data: {
           attempts: { increment: 1 },
@@ -121,12 +121,16 @@ export async function verifyLoginOTP(
     }
 
     // Mark OTP as used
-    await prismaInstance.loginOTP.update({
-      where: { id: otpRecord.id },
+    const consumed = await prismaInstance.loginOTP.updateMany({
+      where: {
+        id: otpRecord.id,
+        expires: { gt: new Date() },
+        attempts: { lt: 3 },
+        OR: [{ usedAt: null }, { usedAt: { isSet: false } }],
+      },
       data: { usedAt: new Date() },
     });
-
-    return { valid: true };
+    return { valid: consumed.count === 1 };
   } catch (error: any) {
     console.error("Authentication operation failed");
     return { valid: false };
@@ -172,14 +176,14 @@ export async function getOTPStats(email: string) {
       where: {
         email: email.toLowerCase(),
         expires: { gt: now },
-        usedAt: undefined, // MongoDB requires undefined, not null
+        OR: [{ usedAt: null }, { usedAt: { isSet: false } }],
       },
     });
     const expired = await prismaInstance.loginOTP.count({
       where: {
         email: email.toLowerCase(),
         expires: { lt: now },
-        usedAt: undefined, // MongoDB requires undefined, not null
+        OR: [{ usedAt: null }, { usedAt: { isSet: false } }],
       },
     });
     const used = await prismaInstance.loginOTP.count({
