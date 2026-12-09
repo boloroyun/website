@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
         id: blogPostTag.tag.id,
         name: blogPostTag.tag.name,
         slug: blogPostTag.tag.slug,
-        description: blogPostTag.tag.description || undefined,
+        description: undefined, // BlogTag does not define description
         color: blogPostTag.tag.color,
       })),
       createdAt: post.createdAt,
