@@ -135,8 +135,7 @@ export const authOptions: NextAuthOptions = {
     error: '/auth/signin', // Redirect errors to signin page
   },
   secret:
-    process.env.NEXTAUTH_SECRET ||
-    (process.env.NODE_ENV === 'production' ? undefined : 'dev-fallback-secret'),
+    process.env.NEXTAUTH_SECRET,
   debug: process.env.NODE_ENV === 'development',
 };
 

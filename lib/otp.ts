@@ -68,10 +68,9 @@ export async function createLoginOTP(
       },
     });
 
-    console.log(`✅ Login OTP created for ${email} (expires in 5 minutes)`);
     return { otp, expires };
   } catch (error: any) {
-    console.error('❌ Failed to create login OTP:', error);
+    console.error("Authentication operation failed");
     throw new Error(error.message || 'Failed to create login OTP');
   } finally {
     await prismaInstance.$disconnect();
@@ -113,13 +112,11 @@ export async function verifyLoginOTP(
         },
       });
 
-      console.warn(`⚠️ Invalid OTP attempt for ${email}`);
       return { valid: false };
     }
 
     // Check if too many attempts
     if (otpRecord.attempts >= 3) {
-      console.warn(`⚠️ Too many OTP attempts for ${email}`);
       return { valid: false };
     }
 
@@ -129,10 +126,9 @@ export async function verifyLoginOTP(
       data: { usedAt: new Date() },
     });
 
-    console.log(`✅ Valid OTP verified for ${email}`);
     return { valid: true };
   } catch (error: any) {
-    console.error('❌ Failed to verify login OTP:', error);
+    console.error("Authentication operation failed");
     return { valid: false };
   } finally {
     // Don't disconnect here - let the caller handle it
@@ -152,12 +148,11 @@ export async function cleanupExpiredOTPs(): Promise<number> {
     });
 
     if (result.count > 0) {
-      console.log(`🧹 Cleaned up ${result.count} expired login OTPs`);
     }
 
     return result.count;
   } catch (error: any) {
-    console.error('❌ Failed to cleanup expired OTPs:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to cleanup expired OTPs');
   } finally {
     await prismaInstance.$disconnect();
@@ -196,7 +191,7 @@ export async function getOTPStats(email: string) {
 
     return { total, active, expired, used };
   } catch (error: any) {
-    console.error('❌ Failed to get OTP stats:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to retrieve OTP statistics');
   } finally {
     await prismaInstance.$disconnect();

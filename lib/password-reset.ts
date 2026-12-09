@@ -78,9 +78,6 @@ export async function createPasswordResetToken(
             id: { in: oldestTokens.map((t) => t.id) },
           },
         });
-        console.warn(
-          `⚠️ Throttling: Deleted ${oldestTokens.length} oldest password reset tokens for user ${userId}`
-        );
       }
     }
 
@@ -97,10 +94,9 @@ export async function createPasswordResetToken(
       },
     });
 
-    console.log('✅ Password reset token created for user:', userId);
     return { token, expires };
   } catch (error: any) {
-    console.error('❌ Failed to create password reset token:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to create password reset token.');
   } finally {
     await prismaInstance.$disconnect();
@@ -123,19 +119,12 @@ export async function verifyPasswordResetToken(
     });
 
     if (!resetToken) {
-      console.warn(
-        '⚠️ Invalid, expired, or already used password reset token.'
-      );
       return null;
     }
 
-    console.log(
-      '✅ Valid password reset token verified for user:',
-      resetToken.userId
-    );
     return { userId: resetToken.userId };
   } catch (error: any) {
-    console.error('❌ Failed to verify password reset token:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to verify password reset token.');
   } finally {
     await prismaInstance.$disconnect();
@@ -156,9 +145,8 @@ export async function markTokenUsed(token: string): Promise<void> {
       throw new Error('Token not found or already used.');
     }
 
-    console.log('✅ Password reset token marked as used');
   } catch (error: any) {
-    console.error('❌ Failed to mark token as used:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to mark token as used.');
   } finally {
     await prismaInstance.$disconnect();
@@ -176,14 +164,11 @@ export async function cleanupExpiredTokens(): Promise<number> {
     });
 
     if (result.count > 0) {
-      console.log(
-        `🧹 Cleaned up ${result.count} expired password reset tokens`
-      );
     }
 
     return result.count;
   } catch (error: any) {
-    console.error('❌ Failed to cleanup expired tokens:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to cleanup expired tokens.');
   } finally {
     await prismaInstance.$disconnect();
@@ -215,7 +200,7 @@ export async function getTokenStats(userId: string) {
       used,
     };
   } catch (error: any) {
-    console.error('❌ Failed to get token stats:', error);
+    console.error("Authentication operation failed");
     throw new Error('Failed to retrieve token statistics.');
   } finally {
     await prismaInstance.$disconnect();
