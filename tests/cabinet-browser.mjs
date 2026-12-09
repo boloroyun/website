@@ -81,9 +81,16 @@ try {
   await goto('/cabinets/brands');
   await page.waitForSelector('button[aria-label="Open navigation menu"]');
   await page.click('button[aria-label="Open navigation menu"]');
-  await page.waitForSelector('button[aria-label="Toggle CABINETS submenu"]');
-  await page.click('button[aria-label="Toggle CABINETS submenu"]');
-  await page.waitForSelector('a[href="/cabinets/brands"]');
+  const mobileToggle = 'button[aria-label="Toggle CABINETS submenu"]';
+  await page.waitForFunction(selector => [...document.querySelectorAll(selector)].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')), { timeout: 20000 }, mobileToggle);
+  const clickedMobile = await page.evaluate(selector => {
+    const visible = [...document.querySelectorAll(selector)].find(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]'));
+    if (!visible) return false;
+    visible.click();
+    return true;
+  }, mobileToggle);
+  assert.ok(clickedMobile, 'mobile cabinet submenu toggle should be available in the open drawer');
+  await page.waitForFunction(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')), { timeout: 20000 });
   const visible = await page.evaluate(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')));
   assert.ok(visible, 'mobile Shop by Brand submenu link is visible');
   console.log('PASS: desktop, mobile, legacy redirects, style prefill and mocked quote flow');
