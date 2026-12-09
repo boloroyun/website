@@ -1,3 +1,4 @@
+import CabinetPhoto from '@/components/CabinetPhoto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Navbar from '@/components/Navbar';
@@ -9,13 +10,13 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
   return <><Navbar /><main className="min-h-screen bg-gray-50"><div className="max-w-7xl mx-auto px-4 py-12">
     <Link href="/cabinets/brands" className="text-blue-700 underline">All cabinet brands</Link>
     <h1 className="text-4xl font-bold mt-4 mb-6">{brand.name}</h1>
-    {brand.image && <div className="max-w-3xl bg-white rounded-lg overflow-hidden mb-6 border"><img src={brand.image} alt={brand.name + ' cabinet example'} loading="lazy" width={900} height={500} className="w-full h-64 sm:h-80 object-contain" /><p className="px-4 py-2 text-xs text-gray-500">Manufacturer product imagery. Styles, finishes, and availability vary.</p></div>}
+    {brand.image && <div className="max-w-3xl bg-white rounded-lg overflow-hidden mb-6 border"><div className="w-full h-64 sm:h-80"><CabinetPhoto src={brand.image} alt={brand.name + ' cabinet example'} width={900} height={500} className="w-full h-full object-contain" /></div><p className="px-4 py-2 text-xs text-gray-500">Manufacturer product imagery. Styles, finishes, and availability vary.</p></div>}
     <Link href={cabinetQuoteHref(brand)} className={button}>Request a Quote</Link>
     {brand.guide && <a href={brand.guide} className="block mt-4 underline text-blue-700">View Door &amp; Color Guide</a>}
     {!!brand.collections?.length && <section className="mt-10" aria-label="Cabinet collections"><h2 className="text-2xl font-semibold mb-4">Collections</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{brand.collections.map(collection => <div key={collection} className="bg-white rounded-lg shadow p-5"><h3 className="font-semibold">{collection}</h3><p className="mt-2 text-sm text-gray-600">Contact us for available styles and finishes</p><Link href={cabinetQuoteHref(brand)} className="mt-3 inline-block text-blue-700 underline">Request a Quote</Link></div>)}</div></section>}
     {brand.styles.length ? <section className="mt-10"><h2 className="text-2xl font-semibold mb-4">Door styles and finishes</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{brand.styles.map(style => <article key={style.slug} className="bg-white p-6 rounded-lg shadow">
-        <div className="h-64 mb-4 bg-gray-100 rounded-md flex items-center justify-center overflow-hidden">{style.image ? <img src={style.image} alt={brand.name + ' ' + style.name + ' cabinet door'} loading="lazy" width={400} height={400} className="w-full h-full object-contain" /> : <span className="text-gray-500 text-sm">Door photo pending verification</span>}</div>
+        <div className="h-64 mb-4 bg-gray-100 rounded-md flex items-center justify-center overflow-hidden"><CabinetPhoto src={style.image} alt={brand.name + ' ' + style.name + ' cabinet door'} width={400} height={400} className="w-full h-full object-contain" fallback="Door photo pending verification" /></div>
         <h3 className="text-xl font-semibold">{style.name}</h3>
         {style.code && <p className="text-sm text-gray-600 mt-1">Style code: {style.code}</p>}
         {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}

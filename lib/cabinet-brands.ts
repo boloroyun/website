@@ -15,7 +15,7 @@ export interface CabinetBrand {
   collections?: string[];
   styles: CabinetStyle[];
 }
-// Verified door-style photos link to manufacturer-controlled assets; no dealer pricing or catalog PDFs are exposed.
+// Style-image URLs reference manufacturer or dealer-managed assets; no dealer pricing or catalog PDFs are exposed.
 // Images are intentionally omitted when an exact style or collection could not be verified.
 export const cabinetBrands: CabinetBrand[] = [
   { slug: '21st-century', name: '21st Century Cabinetry', styles: [
