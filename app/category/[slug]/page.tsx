@@ -2,6 +2,7 @@ import { getCategoryWithProducts } from '@/actions/categories.actions';
 import { notFound } from 'next/navigation';
 import ProductCard from '@/components/home/ProductCard';
 import Image from 'next/image';
+import { redirect } from 'next/navigation';
 
 // Force dynamic rendering to prevent build-time server action execution
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,8 @@ interface CategoryPageProps {
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = params;
+  // Cabinet browsing is now manufacturer-first; preserve legacy product data.
+  if (slug.toLowerCase() === 'cabinets') redirect('/cabinets/brands');
 
   const categoryResult = await getCategoryWithProducts(slug);
 
