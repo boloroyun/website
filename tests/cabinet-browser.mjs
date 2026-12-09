@@ -1,0 +1,75 @@
+// Browser smoke tests run ONLY against the local, isolated Next.js server.
+// Never permit access to external websites or send a real quote.
+import assert from 'node:assert/strict';
+import puppeteer from 'puppeteer';
+
+const host = 'http://127.0.0.1:3100';
+const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+const page = await browser.newPage();
+const captured = [];
+await page.setRequestInterception(true);
+page.on('request', async request => {
+  const url = request.url();
+  if (request.method() === 'POST' && url === host + '/api/quotes') {
+    captured.push(JSON.parse(request.postData() || '{}'));
+    return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, id: 'mock-quote-only' }) });
+  }
+  if (url.startsWith(host + '/') || url.startsWith('data:') || url.startsWith('blob:')) return request.continue();
+  return request.abort('blockedbyclient');
+});
+const goto = async path => {
+  const response = await page.goto(host + path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  assert.ok(response && response.ok(), path + ' should be available: ' + response?.status());
+};
+const clickByText = async (selector, label) => {
+  await page.waitForFunction((sel, text) => [...document.querySelectorAll(sel)].some(node => node.textContent?.trim() === text), {}, selector, label);
+  const clicked = await page.evaluate((sel, text) => {
+    const el = [...document.querySelectorAll(sel)].find(node => node.textContent?.trim() === text);
+    if (!el) return false;
+    el.click();
+    return true;
+  }, selector, label);
+  assert.ok(clicked, 'Could not click ' + label);
+};
+
+try {
+  await page.setViewport({width: 1365, height: 900});
+  await goto('/cabinets/brands');
+  await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
+  const cards = await page.$$eval('a[href^="/cabinets/brands/"]', nodes => nodes.length);
+  assert.equal(cards, 12, '12 approved manufacturers visible');
+  await page.waitForSelector('button');
+  await clickByText('button', 'Cabinets ▾');
+  await page.waitForSelector('a[href="/cabinets/brands"]');
+  await goto('/category/cabinets');
+  await page.waitForFunction(() => location.pathname === '/cabinets/brands');
+  await goto('/products/cabinets');
+  await page.waitForFunction(() => location.pathname === '/cabinets/brands');
+  await goto('/cabinets/brands/bryce');
+  await page.waitForSelector('a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]');
+  await page.click('a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]');
+  await page.waitForFunction(() => location.pathname === '/quote' && location.search.includes('cabinetBrand=bryce'), {timeout:20000});
+  await page.waitForFunction(() => document.body.innerText.includes('Door style: White Shaker'));
+  await page.type('#name', 'CI Test Customer');
+  await page.type('#email', 'ci-example@invalid.test');
+  await page.click('button[type="submit"]');
+  await page.waitForFunction(() => window.location.pathname !== '/quote', {timeout:20000});
+  assert.equal(captured.length, 1, 'exactly one mocked quote submitted');
+  assert.match(captured[0].notes, /Cabinet brand: Bryce Cabinetry/);
+  assert.match(captured[0].notes, /Door style: White Shaker/);
+  assert.equal(captured[0].email, 'ci-example@invalid.test');
+
+  await page.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
+  await goto('/cabinets/brands');
+  await page.waitForSelector('button[aria-label="Open navigation menu"]');
+  await page.click('button[aria-label="Open navigation menu"]');
+  await page.waitForSelector('button[aria-label="Toggle CABINETS submenu"]');
+  await page.click('button[aria-label="Toggle CABINETS submenu"]');
+  await page.waitForSelector('a[href="/cabinets/brands"]');
+  const visible = await page.evaluate(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')));
+  assert.ok(visible, 'mobile Shop by Brand submenu link is visible');
+  console.log('PASS: desktop, mobile, legacy redirects, style prefill and mocked quote flow');
+} finally {
+  await page.close();
+  await browser.close();
+}

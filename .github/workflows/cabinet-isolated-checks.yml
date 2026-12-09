@@ -7,8 +7,12 @@ on:
       - 'app/page.tsx'
       - 'components/**'
       - 'lib/cabinet-*.ts'
-      - 'actions/navigation.actions.ts'
+      - 'actions/**'
+      - 'app/api/products/**'
+      - 'app/product/**'
+      - 'app/products/**'
       - 'tests/cabinet-brands.test.ts'
+      - 'tests/cabinet-browser.mjs'
       - 'package*.json'
       - '.github/workflows/cabinet-isolated-checks.yml'
 permissions:
@@ -50,3 +54,11 @@ jobs:
         run: npx tsc --noEmit
       - name: Next.js build without production credentials
         run: npm run build
+      - name: Install isolated headless browser
+        run: npx puppeteer browsers install chrome-headless-shell
+      - name: Browser checks with localhost-only quote mock
+        run: |
+          npm run start -- -p 3100 > /tmp/lux-cabinet-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          node tests/cabinet-browser.mjs
