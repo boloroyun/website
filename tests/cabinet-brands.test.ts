@@ -117,7 +117,7 @@ test('cabinet photo data stays price-free and maps exact styles', () => {
   for (const slug of featuredBrands) {
     const brand = cabinetBrands.find(item => item.slug === slug);
     assert.ok(brand, slug + ' is present');
-    assert.ok(brand.image?.startsWith('https://'), slug + ' has a photo URL');
+    assert.ok(brand.image?.startsWith('/images/cabinets/'), slug + ' has a self-hosted photo URL');
   }
   assert.ok(cabinetBrands.every(brand => !('price' in brand) && !('cost' in brand)));
   assert.ok(cabinetBrands.every(brand => brand.styles.every(style => !('price' in style) && !('cost' in style))));
