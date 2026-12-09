@@ -55,7 +55,7 @@ jobs:
       - name: Next.js build without production credentials
         run: npm run build
       - name: Install isolated headless browser
-        run: npx puppeteer browsers install chrome-headless-shell
+        run: npx puppeteer browsers install chrome
       - name: Browser checks with localhost-only quote mock
         run: |
           npm run start -- -p 3100 > /tmp/lux-cabinet-next.log 2>&1 &
