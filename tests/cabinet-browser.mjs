@@ -57,7 +57,7 @@ try {
   await page.type('#email', 'ci-example@invalid.test');
   await page.click('button[type="submit"]');
   try {
-    await page.waitForFunction(() => captured.length > 0 || window.location.pathname !== '/quote', {timeout:20000});
+    await Promise.race([new Promise((resolve, reject) => { const begin = Date.now(); const poll = () => captured.length > 0 ? resolve() : Date.now()-begin > 20000 ? reject(new Error('Mock quote POST timed out')) : setTimeout(poll, 100); poll(); }), page.waitForFunction(() => window.location.pathname !== '/quote', {timeout:20000})]);
   } catch (error) {
     const details = await page.evaluate(() => ({ pathname: location.pathname, body: document.body.innerText.slice(-650), valid: document.querySelector('form')?.checkValidity(), fields: [...document.querySelectorAll('input,textarea')].filter(e => !e.checkValidity()).map(e => ({name:e.name,id:e.id,message:e.validationMessage})) }));
     throw new Error('Mock quote POST not observed: ' + JSON.stringify({details,browserErrors,captured:captured.length}), {cause:error});
