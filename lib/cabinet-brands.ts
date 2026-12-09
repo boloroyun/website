@@ -45,7 +45,17 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: 'golden-home', name: 'Golden Home', styles: [] },
   { slug: 'jk', name: 'J&K Cabinetry', styles: [] },
   { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
-  { slug: 'vita', name: 'Vita Cabinetry', styles: [] },
+  { slug: 'vita', name: 'Vita Cabinetry', collections: ['Emerald', 'Trillion'], styles: [
+    { slug: 'emerald-white', name: 'Emerald White', collection: 'Emerald' },
+    { slug: 'emerald-dove', name: 'Emerald Dove', collection: 'Emerald' },
+    { slug: 'emerald-gray', name: 'Emerald Gray', collection: 'Emerald' },
+    { slug: 'emerald-blue', name: 'Emerald Blue', collection: 'Emerald' },
+    { slug: 'emerald-stone', name: 'Emerald Stone', collection: 'Emerald' },
+    { slug: 'emerald-natural', name: 'Emerald Natural', collection: 'Emerald' },
+    { slug: 'emerald-pebble', name: 'Emerald Pebble', collection: 'Emerald' },
+    { slug: 'trillion-white', name: 'Trillion White', collection: 'Trillion' },
+    { slug: 'trillion-gray', name: 'Trillion Gray', collection: 'Trillion' },
+  ] },
 ];
 export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle) {
   const params = new URLSearchParams({ cabinetBrand: brand.slug });

@@ -59,3 +59,20 @@ test('2026 21st Century catalog door names and codes remain available without li
   assert.match(cabinetSelectionText(selection), /Style code: DS/);
   assert.ok(!('price' in brand.styles[0]));
 });
+
+
+test('VITA 2026 catalog includes nine Emerald and Trillion door style/finish options without prices', () => {
+  const vita = cabinetBrands.find(brand => brand.slug === 'vita');
+  assert.ok(vita);
+  assert.deepEqual(vita.collections, ['Emerald', 'Trillion']);
+  assert.deepEqual(vita.styles.map(style => style.name), ["Emerald White","Emerald Dove","Emerald Gray","Emerald Blue","Emerald Stone","Emerald Natural","Emerald Pebble","Trillion White","Trillion Gray"]);
+  assert.equal(vita.styles.filter(style => style.collection === 'Emerald').length, 7);
+  assert.equal(vita.styles.filter(style => style.collection === 'Trillion').length, 2);
+  assert.ok(vita.styles.every(style => !('price' in style) && !('cost' in style)));
+  const quote = new URL(cabinetQuoteHref(vita, vita.styles.find(style => style.slug === 'emerald-stone')), 'https://isolated.test');
+  const selected = cabinetSelection(quote.searchParams.get('cabinetBrand'), quote.searchParams.get('cabinetStyle'));
+  assert.ok(selected);
+  assert.match(cabinetSelectionText(selected), /Cabinet brand: Vita Cabinetry/);
+  assert.match(cabinetSelectionText(selected), /Collection: Emerald/);
+  assert.match(cabinetSelectionText(selected), /Door style: Emerald Stone/);
+});
