@@ -37,8 +37,8 @@ test('Bryce White Shaker quote selection survives querystring', () => {
 
 test('Fabuwood collection names are grouped under one manufacturer', () => {
   const fabuwood = cabinetBrands.find(b => b.slug === 'fabuwood');
-  assert.deepEqual(fabuwood?.collections, ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela']);
-  assert.equal(fabuwood?.styles.length, 0);
+  assert.deepEqual(fabuwood?.collections, ['Allure', 'Quest', 'Value Premium', 'Valencia Vanity', 'Frameless Illume', 'Frameless Ovela']);
+  assert.equal(fabuwood?.styles.length, 10);
 });
 
 test('invalid manufacturer and style are not invented', () => {
