@@ -24,8 +24,8 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: 'fabuwood', name: 'Fabuwood', collections: ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela'], styles: [] },
   { slug: 'forevermore', name: 'Forevermore Cabinetry', styles: [] },
   { slug: 'golden-home', name: 'Golden Home', styles: [] },
-  { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
   { slug: 'jk', name: 'J&K Cabinetry', styles: [] },
+  { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
   { slug: 'vita', name: 'Vita Cabinetry', styles: [] },
 ];
 export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle) {
