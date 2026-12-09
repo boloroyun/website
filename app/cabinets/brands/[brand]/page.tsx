@@ -17,6 +17,7 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{brand.styles.map(style => <article key={style.slug} className="bg-white p-6 rounded-lg shadow">
         {style.image && <Image src={style.image} alt={style.name} width={400} height={400} className="w-full h-64 object-contain mb-4" />}
         <h3 className="text-xl font-semibold">{style.name}</h3>
+        {style.code && <p className="text-sm text-gray-600 mt-1">Style code: {style.code}</p>}
         {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}
         <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>
       </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>}

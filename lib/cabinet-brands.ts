@@ -1,6 +1,7 @@
 export interface CabinetStyle {
   slug: string;
   name: string;
+  code?: string;
   collection?: string;
   finish?: string;
   image?: string;
@@ -15,7 +16,25 @@ export interface CabinetBrand {
 }
 // Only owner-confirmed offerings. Add approved images and guides here.
 export const cabinetBrands: CabinetBrand[] = [
-  { slug: '21st-century', name: '21st Century Cabinetry', styles: [] },
+  { slug: '21st-century', name: '21st Century Cabinetry', styles: [
+    { slug: 'avalon', name: 'Avalon', code: 'AL' },
+    { slug: 'wild-wood', name: 'Wild Wood', code: 'WW' },
+    { slug: 'aspen', name: 'Aspen', code: 'AN' },
+    { slug: 'sedona', name: 'Sedona', code: 'SE' },
+    { slug: 'gray-stone', name: 'Gray Stone', code: 'GR' },
+    { slug: 'dove-white-shaker', name: 'Dove White Shaker', code: 'DS' },
+    { slug: 'charlton', name: 'Charlton', code: 'CT' },
+    { slug: 'perla', name: 'Perla', code: 'PE' },
+    { slug: 'glacier', name: 'Glacier', code: 'GL' },
+    { slug: 'sterling', name: 'Sterling', code: 'SG' },
+    { slug: 'kingston', name: 'Kingston', code: 'KS' },
+    { slug: 'nova', name: 'Nova', code: 'NV' },
+    { slug: 'white-stone', name: 'White Stone', code: 'WH' },
+    { slug: 'vista', name: 'Vista', code: 'VA' },
+    { slug: 'barley', name: 'Barley', code: 'BA' },
+    { slug: 'willow', name: 'Willow', code: 'WO' },
+    { slug: 'sierra', name: 'Sierra', code: 'SA' },
+  ] },
   { slug: 'bryce', name: 'Bryce Cabinetry', styles: [{ slug: 'white-shaker', name: 'White Shaker' }] },
   { slug: 'cabinetsall', name: 'Cabinetsall Cabinetry', styles: [] },
   { slug: 'cnc', name: 'CNC Cabinetry', styles: [] },
@@ -37,8 +56,8 @@ export function cabinetSelection(brandSlug: string | null, styleSlug: string | n
   const brand = cabinetBrands.find(b => b.slug === brandSlug);
   if (!brand) return undefined;
   const style = brand.styles.find(s => s.slug === styleSlug);
-  return { brand: brand.name, style: style?.name, collection: style?.collection, finish: style?.finish };
+  return { brand: brand.name, style: style?.name, styleCode: style?.code, collection: style?.collection, finish: style?.finish };
 }
 export function cabinetSelectionText(selection: NonNullable<ReturnType<typeof cabinetSelection>>) {
-  return ['Cabinet brand: ' + selection.brand, selection.collection && 'Collection: ' + selection.collection, selection.style && 'Door style: ' + selection.style, selection.finish && 'Finish: ' + selection.finish].filter(Boolean).join('\n');
+  return ['Cabinet brand: ' + selection.brand, selection.collection && 'Collection: ' + selection.collection, selection.style && 'Door style: ' + selection.style, selection.styleCode && 'Style code: ' + selection.styleCode, selection.finish && 'Finish: ' + selection.finish].filter(Boolean).join('\n');
 }

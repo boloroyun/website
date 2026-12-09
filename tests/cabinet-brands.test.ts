@@ -45,3 +45,17 @@ test('invalid manufacturer and style are not invented', () => {
   assert.equal(cabinetSelection('unknown',null), undefined);
   assert.equal(cabinetSelection('bryce','unknown')?.style, undefined);
 });
+
+
+test('2026 21st Century catalog door names and codes remain available without list prices', () => {
+  const brand = cabinetBrands.find(b => b.slug === '21st-century');
+  assert.ok(brand);
+  assert.equal(brand.styles.length, 17);
+  assert.equal(new Set(brand.styles.map(style => style.code)).size, 17);
+  assert.equal(brand.styles.find(style => style.code === 'DS')?.name, 'Dove White Shaker');
+  assert.equal(brand.styles.find(style => style.code === 'WH')?.name, 'White Stone');
+  const selection = cabinetSelection('21st-century', 'dove-white-shaker');
+  assert.ok(selection);
+  assert.match(cabinetSelectionText(selection), /Style code: DS/);
+  assert.ok(!('price' in brand.styles[0]));
+});
