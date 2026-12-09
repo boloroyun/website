@@ -13,6 +13,9 @@ on:
       - 'app/products/**'
       - 'tests/cabinet-brands.test.ts'
       - 'tests/cabinet-browser.mjs'
+      - 'scripts/sync-cabinet-images.mjs'
+      - '.github/workflows/cabinet-photo-import.yml'
+      - 'public/images/cabinets/**'
       - 'package*.json'
       - '.github/workflows/cabinet-isolated-checks.yml'
 permissions:

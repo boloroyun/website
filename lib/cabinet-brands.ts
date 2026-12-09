@@ -91,16 +91,18 @@ export const cabinetBrands: CabinetBrand[] = [
     { slug: 'trillion-gray', name: 'Trillion Gray', collection: 'Trillion', image: '/images/cabinets/vita/trillion-gray.jpg' },
   ] },
 ];
-export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle) {
+export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle, finish?: string) {
   const params = new URLSearchParams({ cabinetBrand: brand.slug });
   if (style) params.set('cabinetStyle', style.slug);
+  if (style && finish && style.finishes?.includes(finish)) params.set('cabinetFinish', finish);
   return '/quote?' + params.toString();
 }
-export function cabinetSelection(brandSlug: string | null, styleSlug: string | null) {
+export function cabinetSelection(brandSlug: string | null, styleSlug: string | null, requestedFinish?: string | null) {
   const brand = cabinetBrands.find(b => b.slug === brandSlug);
   if (!brand) return undefined;
   const style = brand.styles.find(s => s.slug === styleSlug);
-  return { brand: brand.name, style: style?.name, styleCode: style?.code, collection: style?.collection, finish: style?.finish };
+  const finish = style?.finishes?.includes(requestedFinish || '') ? requestedFinish : style?.finish;
+  return { brand: brand.name, style: style?.name, styleCode: style?.code, collection: style?.collection, finish };
 }
 export function cabinetSelectionText(selection: NonNullable<ReturnType<typeof cabinetSelection>>) {
   return ['Cabinet brand: ' + selection.brand, selection.collection && 'Collection: ' + selection.collection, selection.style && 'Door style: ' + selection.style, selection.styleCode && 'Style code: ' + selection.styleCode, selection.finish && 'Finish: ' + selection.finish].filter(Boolean).join('\n');

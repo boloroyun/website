@@ -20,8 +20,17 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
         <h3 className="text-xl font-semibold">{style.name}</h3>
         {style.code && <p className="text-sm text-gray-600 mt-1">Style code: {style.code}</p>}
         {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}
-        {!!style.finishes?.length && <p className="mt-2 text-sm text-gray-600">Finish options: {style.finishes.join(', ')}. Confirm availability and selection when requesting a quote.</p>}
-        <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>
+        {!!style.finishes?.length ? <form action="/quote" method="get" className="mt-4">
+          <input type="hidden" name="cabinetBrand" value={brand.slug} />
+          <input type="hidden" name="cabinetStyle" value={style.slug} />
+          <label htmlFor={'finish-' + style.slug} className="block text-sm font-medium mb-2">Select finish</label>
+          <select name="cabinetFinish" id={'finish-' + style.slug} required defaultValue="" className="block w-full bg-white border border-gray-300 text-gray-900 rounded-md p-2 mb-3">
+            <option value="" disabled>Select a finish</option>
+            {style.finishes.map(finish => <option key={finish} value={finish}>{finish}</option>)}
+          </select>
+          <p className="text-xs text-gray-500 mb-2">Confirm finish availability with our team.</p>
+          <button type="submit" className={button} aria-label={'Request a Quote for ' + style.name}>Request a Quote</button>
+        </form> : <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>}
       </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>}
     </div></main></>;
 }

@@ -129,3 +129,20 @@ test('cabinet photo data stays price-free and maps exact styles', () => {
   const adornus = cabinetBrands.find(brand => brand.slug === 'adornus');
   assert.ok(adornus?.styles.find(style => style.slug === 'essential-series-fresno')?.image);
 });
+
+test('Adornus finish selection carries into a quote and rejects unlisted finishes', () => {
+  const brand = cabinetBrands.find(b => b.slug === 'adornus');
+  assert.ok(brand);
+  const style = brand.styles.find(s => s.slug === 'alusso-series-soho');
+  assert.ok(style);
+  const selectedFinish = 'Tortora (Matte)';
+  const url = new URL(cabinetQuoteHref(brand, style, selectedFinish), 'https://isolated.test');
+  assert.equal(url.searchParams.get('cabinetFinish'), selectedFinish);
+  const selected = cabinetSelection(url.searchParams.get('cabinetBrand'), url.searchParams.get('cabinetStyle'), url.searchParams.get('cabinetFinish'));
+  assert.ok(selected);
+  assert.match(cabinetSelectionText(selected), /Finish: Tortora \(Matte\)/);
+  const invalid = cabinetSelection('adornus', 'alusso-series-soho', 'Not a real finish');
+  assert.ok(invalid);
+  assert.doesNotMatch(cabinetSelectionText(invalid), /Not a real finish/);
+  assert.ok(!cabinetQuoteHref(brand, style, 'Not a real finish').includes('cabinetFinish='));
+});
