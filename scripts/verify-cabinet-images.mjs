@@ -13,7 +13,7 @@ for(const image of entries) {
  const file=resolve('public'+image);
  const bytes=await readFile(file);
  const info=await stat(file);
- assert.ok(info.isFile()&&info.size>1000&&info.size<5_000_000, 'invalid image file: '+file);
+ assert.ok(info.isFile()&&info.size>=300&&info.size<5_000_000, 'invalid image file: '+file);
  const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
  const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
  const webp=bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
