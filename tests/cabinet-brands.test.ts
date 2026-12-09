@@ -76,3 +76,19 @@ test('VITA 2026 catalog includes nine Emerald and Trillion door style/finish opt
   assert.match(cabinetSelectionText(selected), /Collection: Emerald/);
   assert.match(cabinetSelectionText(selected), /Door style: Emerald Stone/);
 });
+
+
+test('J&K VA Spring 2026 door styles and codes are price-free and quote-selectable', () => {
+  const jk = cabinetBrands.find(brand => brand.slug === 'jk');
+  assert.ok(jk);
+  assert.deepEqual(jk.collections, ['S-Series', 'B-Series', 'E-Series']);
+  assert.equal(jk.styles.length, 8);
+  assert.deepEqual(jk.styles.map(style => style.code), ['S8', 'B5', 'B6', 'B7', 'B8', 'E1', 'E2', 'E3']);
+  assert.ok(jk.styles.every(style => !('price' in style) && !('cost' in style)));
+  const quote = new URL(cabinetQuoteHref(jk, jk.styles.find(style => style.code === 'E3')), 'https://isolated.test');
+  const selection = cabinetSelection(quote.searchParams.get('cabinetBrand'), quote.searchParams.get('cabinetStyle'));
+  assert.ok(selection);
+  assert.match(cabinetSelectionText(selection), /Cabinet brand: J&K Cabinetry/);
+  assert.match(cabinetSelectionText(selection), /Collection: E-Series/);
+  assert.match(cabinetSelectionText(selection), /Style code: E3/);
+});

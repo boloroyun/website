@@ -43,7 +43,16 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: 'fabuwood', name: 'Fabuwood', collections: ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela'], styles: [] },
   { slug: 'forevermore', name: 'Forevermore Cabinetry', styles: [] },
   { slug: 'golden-home', name: 'Golden Home', styles: [] },
-  { slug: 'jk', name: 'J&K Cabinetry', styles: [] },
+  { slug: 'jk', name: 'J&K Cabinetry', collections: ['S-Series', 'B-Series', 'E-Series'], styles: [
+    { slug: 's-series-white', name: 'White', code: 'S8', collection: 'S-Series' },
+    { slug: 'b-series-pure', name: 'Pure', code: 'B5', collection: 'B-Series' },
+    { slug: 'b-series-pebble', name: 'Pebble', code: 'B6', collection: 'B-Series' },
+    { slug: 'b-series-naval', name: 'Naval', code: 'B7', collection: 'B-Series' },
+    { slug: 'b-series-butterscotch', name: 'Butterscotch', code: 'B8', collection: 'B-Series' },
+    { slug: 'e-series-dove', name: 'Dove', code: 'E1', collection: 'E-Series' },
+    { slug: 'e-series-charcoal', name: 'Charcoal', code: 'E2', collection: 'E-Series' },
+    { slug: 'e-series-sage', name: 'Sage', code: 'E3', collection: 'E-Series' },
+  ] },
   { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
   { slug: 'vita', name: 'Vita Cabinetry', collections: ['Emerald', 'Trillion'], styles: [
     { slug: 'emerald-white', name: 'Emerald White', collection: 'Emerald' },
