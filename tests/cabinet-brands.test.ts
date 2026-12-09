@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { cabinetBrands, cabinetQuoteHref, cabinetSelection, cabinetSelectionText } from '../lib/cabinet-brands';
+import { cabinetMenu, withCabinetMenu } from '../lib/cabinet-navigation';
+
+test('only approved manufacturers are shown, alphabetically', () => {
+  assert.equal(cabinetBrands.length, 12);
+  assert.deepEqual(cabinetBrands.map(b => b.name), [...cabinetBrands.map(b => b.name)].sort((a,b) => a.localeCompare(b, 'en', { numeric: true })));
+  assert.equal(new Set(cabinetBrands.map(b => b.slug)).size, cabinetBrands.length);
+});
+
+test('legacy cabinet menu destinations are preserved', () => {
+  const existing = [
+    { name: 'Vanity Cabinets', href: '/category/cabinets/vanities' },
+    { name: 'Custom Cabinets', href: '/category/cabinets/custom' },
+    { name: 'Stock & Semi-Custom Cabinets', href: '/category/cabinets/stock' },
+    { name: 'Other Existing Link', href: '/category/cabinets/other' },
+  ];
+  const items = cabinetMenu('/category/cabinets', existing);
+  assert.deepEqual(items.map(i => i.name), ['View All Cabinets', 'Shop by Brand', 'Custom Cabinets', 'Stock & Semi-Custom Cabinets', 'Vanity Cabinets', 'Other Existing Link']);
+  assert.deepEqual(items.map(i => i.href), ['/category/cabinets', '/cabinets/brands', '/category/cabinets/custom', '/category/cabinets/stock', '/category/cabinets/vanities', '/category/cabinets/other']);
+  assert.deepEqual(withCabinetMenu(withCabinetMenu([{name:'CABINETS', href:'/category/cabinets', submenu:existing}])), withCabinetMenu([{name:'CABINETS', href:'/category/cabinets', submenu:existing}]));
+});
+
+test('Bryce White Shaker quote selection survives querystring', () => {
+  const bryce = cabinetBrands.find(b => b.slug === 'bryce');
+  assert.ok(bryce);
+  const white = bryce.styles.find(s => s.slug === 'white-shaker');
+  assert.ok(white);
+  const href = cabinetQuoteHref(bryce,white);
+  const params = new URL(href, 'https://isolated.test').searchParams;
+  const selected = cabinetSelection(params.get('cabinetBrand'), params.get('cabinetStyle'));
+  assert.ok(selected);
+  assert.match(cabinetSelectionText(selected), /Cabinet brand: Bryce Cabinetry/);
+  assert.match(cabinetSelectionText(selected), /Door style: White Shaker/);
+});
+
+test('Fabuwood collection names are grouped under one manufacturer', () => {
+  const fabuwood = cabinetBrands.find(b => b.slug === 'fabuwood');
+  assert.deepEqual(fabuwood?.collections, ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela']);
+  assert.equal(fabuwood?.styles.length, 0);
+});
+
+test('invalid manufacturer and style are not invented', () => {
+  assert.equal(cabinetSelection('unknown',null), undefined);
+  assert.equal(cabinetSelection('bryce','unknown')?.style, undefined);
+});

@@ -1,0 +1,52 @@
+name: Cabinet feature isolated checks
+on:
+  pull_request:
+    paths:
+      - 'app/cabinets/**'
+      - 'app/category/**'
+      - 'app/page.tsx'
+      - 'components/**'
+      - 'lib/cabinet-*.ts'
+      - 'actions/navigation.actions.ts'
+      - 'tests/cabinet-brands.test.ts'
+      - 'package*.json'
+      - '.github/workflows/cabinet-isolated-checks.yml'
+permissions:
+  contents: read
+jobs:
+  unit-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/lux_cabinet_ci'
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/lux_cabinet_ci'
+      NEXTAUTH_URL: 'http://127.0.0.1:3000'
+      NEXTAUTH_SECRET: 'ci-no-production-secrets-only'
+      ADMIN_API_BASE: 'http://127.0.0.1:3999'
+      NEXT_PUBLIC_ADMIN_API_BASE: 'http://127.0.0.1:3999'
+      SMTP_HOST: '127.0.0.1'
+      SMTP_PORT: '2525'
+      RESEND_API_KEY: 'ci-disabled'
+    steps:
+      - name: Checkout exact PR revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6828179 # v4.4.0
+        with:
+          node-version: '20'
+          cache: npm
+      - name: Install without access to production secrets
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate Prisma client without database connection
+        run: npx prisma generate
+      - name: Verify cabinet menu and quote selection
+        run: npx tsx --test tests/cabinet-brands.test.ts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Next.js build without production credentials
+        run: npm run build
