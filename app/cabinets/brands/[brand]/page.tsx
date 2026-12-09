@@ -12,6 +12,7 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
     <h1 className="text-4xl font-bold mt-4 mb-6">{brand.name}</h1>
     <Link href={cabinetQuoteHref(brand)} className={button}>Request a Quote</Link>
     {brand.guide && <a href={brand.guide} className="block mt-4 underline text-blue-700">View Door &amp; Color Guide</a>}
+    {!!brand.collections?.length && <section className="mt-10" aria-label="Cabinet collections"><h2 className="text-2xl font-semibold mb-4">Collections</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{brand.collections.map(collection => <div key={collection} className="bg-white rounded-lg shadow p-5"><h3 className="font-semibold">{collection}</h3><p className="mt-2 text-sm text-gray-600">Contact us for available styles and finishes</p><Link href={cabinetQuoteHref(brand)} className="mt-3 inline-block text-blue-700 underline">Request a Quote</Link></div>)}</div></section>}
     {brand.styles.length ? <section className="mt-10"><h2 className="text-2xl font-semibold mb-4">Door styles and finishes</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{brand.styles.map(style => <article key={style.slug} className="bg-white p-6 rounded-lg shadow">
         {style.image && <Image src={style.image} alt={style.name} width={400} height={400} className="w-full h-64 object-contain mb-4" />}
