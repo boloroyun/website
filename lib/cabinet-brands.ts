@@ -17,6 +17,8 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: '21st-century', name: '21st Century Cabinetry', styles: [] },
   { slug: 'bryce', name: 'Bryce Cabinetry', styles: [{ slug: 'white-shaker', name: 'White Shaker' }] },
   { slug: 'cabinetsall', name: 'Cabinetsall Cabinetry', styles: [] },
+  { slug: 'cnc', name: 'CNC Cabinetry', styles: [] },
+  { slug: 'craft', name: 'Craft Cabinetry', styles: [] },
   { slug: 'forevermore', name: 'Forevermore Cabinetry', styles: [] },
   { slug: 'jk', name: 'J&K Cabinetry', styles: [] },
   { slug: 'vita', name: 'Vita Cabinetry', styles: [] },
