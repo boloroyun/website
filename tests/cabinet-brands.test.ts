@@ -37,8 +37,8 @@ test('Bryce White Shaker quote selection survives querystring', () => {
 
 test('Fabuwood collection names are grouped under one manufacturer', () => {
   const fabuwood = cabinetBrands.find(b => b.slug === 'fabuwood');
-  assert.deepEqual(fabuwood?.collections, ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela']);
-  assert.equal(fabuwood?.styles.length, 0);
+  assert.deepEqual(fabuwood?.collections, ['Allure', 'Quest', 'Value Premium', 'Valencia Vanity', 'Frameless Illume', 'Frameless Ovela']);
+  assert.equal(fabuwood?.styles.length, 10);
 });
 
 test('invalid manufacturer and style are not invented', () => {
@@ -110,4 +110,55 @@ test('Adornus four specbooks supply distinct series and door styles without pric
  assert.ok(selection);
  assert.match(cabinetSelectionText(selection),/Collection: Metropolitan Series/);
  assert.match(cabinetSelectionText(selection),/Door style: Shaker/);
+});
+
+test('cabinet photo data stays price-free and maps exact styles', () => {
+  const featuredBrands = ['adornus', 'fabuwood', 'jk', 'vita'];
+  for (const slug of featuredBrands) {
+    const brand = cabinetBrands.find(item => item.slug === slug);
+    assert.ok(brand, slug + ' is present');
+    assert.ok(brand.image?.startsWith('/images/cabinets/'), slug + ' has a self-hosted photo URL');
+  }
+  assert.ok(cabinetBrands.every(brand => !('price' in brand) && !('cost' in brand)));
+  assert.ok(cabinetBrands.every(brand => brand.styles.every(style => !('price' in style) && !('cost' in style))));
+  const vita = cabinetBrands.find(brand => brand.slug === 'vita');
+  assert.ok(vita?.styles.find(style => style.slug === 'emerald-white')?.image);
+  assert.equal(vita?.styles.find(style => style.slug === 'emerald-gray')?.image, undefined);
+  const jk = cabinetBrands.find(brand => brand.slug === 'jk');
+  assert.ok(jk?.styles.find(style => style.slug === 'e-series-dove')?.image);
+  const adornus = cabinetBrands.find(brand => brand.slug === 'adornus');
+  assert.ok(adornus?.styles.find(style => style.slug === 'essential-series-fresno')?.image);
+});
+
+test('Adornus finish selection carries into a quote and rejects unlisted finishes', () => {
+  const brand = cabinetBrands.find(b => b.slug === 'adornus');
+  assert.ok(brand);
+  const style = brand.styles.find(s => s.slug === 'alusso-series-soho');
+  assert.ok(style);
+  const selectedFinish = 'Tortora (Matte)';
+  const url = new URL(cabinetQuoteHref(brand, style, selectedFinish), 'https://isolated.test');
+  assert.equal(url.searchParams.get('cabinetFinish'), selectedFinish);
+  const selected = cabinetSelection(url.searchParams.get('cabinetBrand'), url.searchParams.get('cabinetStyle'), url.searchParams.get('cabinetFinish'));
+  assert.ok(selected);
+  assert.match(cabinetSelectionText(selected), /Finish: Tortora \(Matte\)/);
+  const invalid = cabinetSelection('adornus', 'alusso-series-soho', 'Not a real finish');
+  assert.ok(invalid);
+  assert.doesNotMatch(cabinetSelectionText(invalid), /Not a real finish/);
+  assert.ok(!cabinetQuoteHref(brand, style, 'Not a real finish').includes('cabinetFinish='));
+});
+
+
+test('Fabuwood owner-supplied 2026 photo ZIP provides ten explicit Allure and Quest door-finish matches', () => {
+  const brand = cabinetBrands.find(b => b.slug === 'fabuwood');
+  assert.ok(brand);
+  const expected = ["allure-fusion-frost","allure-galaxy-dove","allure-lavari-indigo","allure-luna-frost","allure-luxe-frost","allure-nexus-frost","quest-imperio-frost","quest-galaxy-stone","quest-fusion-linen","quest-luna-stone"];
+  assert.deepEqual(brand.styles.map(s => s.slug), expected);
+  assert.ok(brand.styles.every(s => !('price' in s) && !('cost' in s)));
+  const selected = brand.styles.find(s => s.slug === 'allure-lavari-indigo');
+  assert.ok(selected);
+  const selection = cabinetSelection('fabuwood', selected.slug);
+  assert.ok(selection);
+  assert.match(cabinetSelectionText(selection), /Collection: Allure/);
+  assert.match(cabinetSelectionText(selection), /Door style: Lavari/);
+  assert.match(cabinetSelectionText(selection), /Finish: Indigo/);
 });

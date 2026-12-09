@@ -13,6 +13,9 @@ on:
       - 'app/products/**'
       - 'tests/cabinet-brands.test.ts'
       - 'tests/cabinet-browser.mjs'
+      - 'scripts/sync-cabinet-images.mjs'
+      - '.github/workflows/cabinet-photo-import.yml'
+      - 'public/images/cabinets/**'
       - 'package*.json'
       - '.github/workflows/cabinet-isolated-checks.yml'
 permissions:
@@ -50,6 +53,8 @@ jobs:
         run: npx prisma generate
       - name: Verify cabinet menu and quote selection
         run: npx tsx --test tests/cabinet-brands.test.ts
+      - name: Verify locally hosted cabinet images
+        run: node scripts/verify-cabinet-images.mjs
       - name: Typecheck
         run: npx tsc --noEmit
       - name: Next.js build without production credentials

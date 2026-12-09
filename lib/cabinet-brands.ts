@@ -15,7 +15,8 @@ export interface CabinetBrand {
   collections?: string[];
   styles: CabinetStyle[];
 }
-// Only owner-confirmed offerings. Add approved images and guides here.
+// Style-image URLs reference manufacturer or dealer-managed assets; no dealer pricing or catalog PDFs are exposed.
+// Images are intentionally omitted when an exact style or collection could not be verified.
 export const cabinetBrands: CabinetBrand[] = [
   { slug: '21st-century', name: '21st Century Cabinetry', styles: [
     { slug: 'avalon', name: 'Avalon', code: 'AL' },
@@ -37,7 +38,7 @@ export const cabinetBrands: CabinetBrand[] = [
     { slug: 'sierra', name: 'Sierra', code: 'SA' },
   ] },
   // Catalog-sourced Adornus collections; confirm current local availability before quoting.
-  { slug: 'adornus', name: 'Adornus Cabinetry', collections: ['Alusso Series', 'Designer Series', 'Essential Series', 'Metropolitan Series'], styles: [
+  { slug: 'adornus', name: 'Adornus Cabinetry', image: '/images/cabinets/adornus/essential-series-fresno.webp', collections: ['Alusso Series', 'Designer Series', 'Essential Series', 'Metropolitan Series'], styles: [
     { slug: 'alusso-series-soho', name: 'SOHO', collection: 'Alusso Series', finishes: ["Walnut (Textured)","Java (Textured)","Sunset (Textured)","Ice (Textured)","Rift (Textured)","Pebble (Textured)","Marigold (Textured)","Noir (Textured)","Canella (Textured)","Realm (Textured)","Lofty (Textured)","Fad (Textured)","Flaxen (Textured)","Bruno (Textured)","Impulse (Textured)","Black (Gloss)","Cashmere (Gloss)","Sunny White (Gloss)","Tortora (Gloss)","Black (Matte)","Cashmere (Matte)","Sunny White (Matte)","Tortora (Matte)"] },
     { slug: 'designer-series-hampton', name: 'Hampton', collection: 'Designer Series' },
     { slug: 'designer-series-quincy', name: 'Quincy', collection: 'Designer Series' },
@@ -48,14 +49,14 @@ export const cabinetBrands: CabinetBrand[] = [
     { slug: 'designer-series-fresno', name: 'Fresno', collection: 'Designer Series' },
     { slug: 'designer-series-soho', name: 'SoHo', collection: 'Designer Series' },
     { slug: 'designer-series-manhattan', name: 'Manhattan', collection: 'Designer Series' },
-    { slug: 'essential-series-hampton', name: 'Hampton', collection: 'Essential Series' },
-    { slug: 'essential-series-fresno', name: 'Fresno', collection: 'Essential Series' },
-    { slug: 'essential-series-vail', name: 'Vail', collection: 'Essential Series' },
-    { slug: 'essential-series-providence', name: 'Providence', collection: 'Essential Series' },
-    { slug: 'essential-series-artesia', name: 'Artesia', collection: 'Essential Series' },
-    { slug: 'essential-series-belmont', name: 'Belmont', collection: 'Essential Series' },
-    { slug: 'essential-series-chelsea', name: 'Chelsea', collection: 'Essential Series' },
-    { slug: 'essential-series-empire', name: 'Empire', collection: 'Essential Series' },
+    { slug: 'essential-series-hampton', name: 'Hampton', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-hampton.webp' },
+    { slug: 'essential-series-fresno', name: 'Fresno', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-fresno.webp' },
+    { slug: 'essential-series-vail', name: 'Vail', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-vail.webp' },
+    { slug: 'essential-series-providence', name: 'Providence', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-providence.webp' },
+    { slug: 'essential-series-artesia', name: 'Artesia', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-artesia.webp' },
+    { slug: 'essential-series-belmont', name: 'Belmont', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-belmont.webp' },
+    { slug: 'essential-series-chelsea', name: 'Chelsea', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-chelsea.webp' },
+    { slug: 'essential-series-empire', name: 'Empire', collection: 'Essential Series', image: '/images/cabinets/adornus/essential-series-empire.webp' },
     { slug: 'essential-series-soho', name: 'Soho', collection: 'Essential Series' },
     { slug: 'metropolitan-series-shaker', name: 'Shaker', collection: 'Metropolitan Series' },
   ] },
@@ -64,42 +65,55 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: 'cnc', name: 'CNC Cabinetry', styles: [] },
   { slug: 'craft', name: 'Craft Cabinetry', styles: [] },
   { slug: 'ecowood-usa', name: 'Ecowood USA INC', styles: [] },
-  { slug: 'fabuwood', name: 'Fabuwood', collections: ['Valencia Vanity', 'Frameless Illume', 'Frameless Ovela'], styles: [] },
+  { slug: 'fabuwood', name: 'Fabuwood', image: '/images/cabinets/fabuwood/brand-hero.jpg', collections: ['Allure', 'Quest', 'Value Premium', 'Valencia Vanity', 'Frameless Illume', 'Frameless Ovela'], styles: [
+    { slug: 'allure-fusion-frost', name: 'Fusion', collection: 'Allure', finish: 'Frost' },
+    { slug: 'allure-galaxy-dove', name: 'Galaxy', collection: 'Allure', finish: 'Dove' },
+    { slug: 'allure-lavari-indigo', name: 'Lavari', collection: 'Allure', finish: 'Indigo' },
+    { slug: 'allure-luna-frost', name: 'Luna', collection: 'Allure', finish: 'Frost' },
+    { slug: 'allure-luxe-frost', name: 'Luxe', collection: 'Allure', finish: 'Frost' },
+    { slug: 'allure-nexus-frost', name: 'Nexus', collection: 'Allure', finish: 'Frost' },
+    { slug: 'quest-imperio-frost', name: 'Imperio', collection: 'Quest', finish: 'Frost' },
+    { slug: 'quest-galaxy-stone', name: 'Galaxy', collection: 'Quest', finish: 'Stone' },
+    { slug: 'quest-fusion-linen', name: 'Fusion', collection: 'Quest', finish: 'Linen' },
+    { slug: 'quest-luna-stone', name: 'Luna', collection: 'Quest', finish: 'Stone' },
+  ] },
   { slug: 'forevermore', name: 'Forevermore Cabinetry', styles: [] },
   { slug: 'golden-home', name: 'Golden Home', styles: [] },
-  { slug: 'jk', name: 'J&K Cabinetry', collections: ['S-Series', 'B-Series', 'E-Series'], styles: [
+  { slug: 'jk', name: 'J&K Cabinetry', image: '/images/cabinets/jk/e-series-dove.jpg', collections: ['S-Series', 'B-Series', 'E-Series'], styles: [
     { slug: 's-series-white', name: 'White', code: 'S8', collection: 'S-Series' },
     { slug: 'b-series-pure', name: 'Pure', code: 'B5', collection: 'B-Series' },
     { slug: 'b-series-pebble', name: 'Pebble', code: 'B6', collection: 'B-Series' },
     { slug: 'b-series-naval', name: 'Naval', code: 'B7', collection: 'B-Series' },
     { slug: 'b-series-butterscotch', name: 'Butterscotch', code: 'B8', collection: 'B-Series' },
-    { slug: 'e-series-dove', name: 'Dove', code: 'E1', collection: 'E-Series' },
+    { slug: 'e-series-dove', name: 'Dove', code: 'E1', collection: 'E-Series', image: '/images/cabinets/jk/e-series-dove.jpg' },
     { slug: 'e-series-charcoal', name: 'Charcoal', code: 'E2', collection: 'E-Series' },
     { slug: 'e-series-sage', name: 'Sage', code: 'E3', collection: 'E-Series' },
   ] },
   { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
-  { slug: 'vita', name: 'Vita Cabinetry', collections: ['Emerald', 'Trillion'], styles: [
-    { slug: 'emerald-white', name: 'Emerald White', collection: 'Emerald' },
-    { slug: 'emerald-dove', name: 'Emerald Dove', collection: 'Emerald' },
+  { slug: 'vita', name: 'Vita Cabinetry', image: '/images/cabinets/vita/emerald-white.jpg', collections: ['Emerald', 'Trillion'], styles: [
+    { slug: 'emerald-white', name: 'Emerald White', collection: 'Emerald', image: '/images/cabinets/vita/emerald-white.jpg' },
+    { slug: 'emerald-dove', name: 'Emerald Dove', collection: 'Emerald', image: '/images/cabinets/vita/emerald-dove.jpg' },
     { slug: 'emerald-gray', name: 'Emerald Gray', collection: 'Emerald' },
-    { slug: 'emerald-blue', name: 'Emerald Blue', collection: 'Emerald' },
-    { slug: 'emerald-stone', name: 'Emerald Stone', collection: 'Emerald' },
+    { slug: 'emerald-blue', name: 'Emerald Blue', collection: 'Emerald', image: '/images/cabinets/vita/emerald-blue.jpg' },
+    { slug: 'emerald-stone', name: 'Emerald Stone', collection: 'Emerald', image: '/images/cabinets/vita/emerald-stone.jpg' },
     { slug: 'emerald-natural', name: 'Emerald Natural', collection: 'Emerald' },
-    { slug: 'emerald-pebble', name: 'Emerald Pebble', collection: 'Emerald' },
+    { slug: 'emerald-pebble', name: 'Emerald Pebble', collection: 'Emerald', image: '/images/cabinets/vita/emerald-pebble.jpg' },
     { slug: 'trillion-white', name: 'Trillion White', collection: 'Trillion' },
-    { slug: 'trillion-gray', name: 'Trillion Gray', collection: 'Trillion' },
+    { slug: 'trillion-gray', name: 'Trillion Gray', collection: 'Trillion', image: '/images/cabinets/vita/trillion-gray.jpg' },
   ] },
 ];
-export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle) {
+export function cabinetQuoteHref(brand: CabinetBrand, style?: CabinetStyle, finish?: string) {
   const params = new URLSearchParams({ cabinetBrand: brand.slug });
   if (style) params.set('cabinetStyle', style.slug);
+  if (style && finish && style.finishes?.includes(finish)) params.set('cabinetFinish', finish);
   return '/quote?' + params.toString();
 }
-export function cabinetSelection(brandSlug: string | null, styleSlug: string | null) {
+export function cabinetSelection(brandSlug: string | null, styleSlug: string | null, requestedFinish?: string | null) {
   const brand = cabinetBrands.find(b => b.slug === brandSlug);
   if (!brand) return undefined;
   const style = brand.styles.find(s => s.slug === styleSlug);
-  return { brand: brand.name, style: style?.name, styleCode: style?.code, collection: style?.collection, finish: style?.finish };
+  const finish = style?.finishes?.includes(requestedFinish || '') ? requestedFinish : style?.finish;
+  return { brand: brand.name, style: style?.name, styleCode: style?.code, collection: style?.collection, finish };
 }
 export function cabinetSelectionText(selection: NonNullable<ReturnType<typeof cabinetSelection>>) {
   return ['Cabinet brand: ' + selection.brand, selection.collection && 'Collection: ' + selection.collection, selection.style && 'Door style: ' + selection.style, selection.styleCode && 'Style code: ' + selection.styleCode, selection.finish && 'Finish: ' + selection.finish].filter(Boolean).join('\n');
