@@ -1,0 +1,23 @@
+import Link from 'next/link';
+import Image from 'next/image';
+import { notFound } from 'next/navigation';
+import Navbar from '@/components/Navbar';
+import { cabinetBrands, cabinetQuoteHref } from '@/lib/cabinet-brands';
+export default function CabinetBrandPage({ params }: { params: { brand: string } }) {
+  const brand = cabinetBrands.find(b => b.slug === params.brand);
+  if (!brand) notFound();
+  const button = 'inline-block bg-blue-600 hover:bg-blue-700 text-white rounded-md px-5 py-3 font-medium focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2';
+  return <><Navbar /><main className="min-h-screen bg-gray-50"><div className="max-w-7xl mx-auto px-4 py-12">
+    <Link href="/cabinets/brands" className="text-blue-700 underline">All cabinet brands</Link>
+    <h1 className="text-4xl font-bold mt-4 mb-6">{brand.name}</h1>
+    <Link href={cabinetQuoteHref(brand)} className={button}>Request a Quote</Link>
+    {brand.guide && <a href={brand.guide} className="block mt-4 underline text-blue-700">View Door &amp; Color Guide</a>}
+    {brand.styles.length ? <section className="mt-10"><h2 className="text-2xl font-semibold mb-4">Door styles and finishes</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{brand.styles.map(style => <article key={style.slug} className="bg-white p-6 rounded-lg shadow">
+        {style.image && <Image src={style.image} alt={style.name} width={400} height={400} className="w-full h-64 object-contain mb-4" />}
+        <h3 className="text-xl font-semibold">{style.name}</h3>
+        {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}
+        <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>
+      </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>}
+    </div></main></>;
+}

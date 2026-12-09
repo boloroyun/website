@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { cabinetSelectionText, type cabinetSelection as resolveCabinetSelection } from '@/lib/cabinet-brands';
 // Use proper imports with @ alias to ensure correct path resolution
 import {
   FileUploaderWithCompression as CustomFileUploader,
@@ -15,10 +16,12 @@ export default function QuoteFormWithAPI({
   productName,
   productId,
   sku,
+  cabinetSelection,
 }: {
   productName?: string;
   productId?: string;
   sku?: string;
+  cabinetSelection?: ReturnType<typeof resolveCabinetSelection>;
 }) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -44,6 +47,7 @@ export default function QuoteFormWithAPI({
       return;
     }
 
+    const submittedNotes = cabinetSelection ? cabinetSelectionText(cabinetSelection) + '\n\n' + message : message;
     setIsSubmitting(true);
 
     try {
@@ -71,7 +75,7 @@ Phone: ${phone || 'Not provided'}
 ${productName ? `Product: ${productName}` : ''}
 ${sku ? `SKU: ${sku}` : ''}
 
-${message}
+${submittedNotes}
       `.trim();
 
       if (uploadedImages.length > 0) {
@@ -89,7 +93,7 @@ ${message}
         email,
         phone,
         zipCode,
-        notes: message,
+        notes: submittedNotes,
         productName,
         productId,
         sku,
@@ -263,6 +267,7 @@ ${message}
         </p>
       </div>
 
+      {cabinetSelection && <div className="whitespace-pre-line bg-gray-50 border rounded-md p-4 text-sm">{cabinetSelectionText(cabinetSelection)}</div>}
       {productName && (
         <div className="px-4 py-3 bg-blue-50 border border-blue-100 rounded-md">
           <p className="text-sm text-blue-800">
