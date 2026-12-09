@@ -94,11 +94,11 @@ const HomePage = async () => {
 
   // Organize by categories with different strategies
   const bestSellersByCategory = organizeProductsByCategory(
-    bestSellersFormatted,
+    bestSellersFormatted.filter(product => product.category?.slug.toLowerCase() !== 'cabinets'),
     true // prioritize featured products for best sellers
   );
   const newArrivalsByCategory = organizeProductsByCategory(
-    newArrivalsFormatted,
+    newArrivalsFormatted.filter(product => product.category?.slug.toLowerCase() !== 'cabinets'),
     false // normal sorting for new arrivals
   );
 
@@ -116,19 +116,6 @@ const HomePage = async () => {
 
   // Get specific categories for Best Sellers - ensure we get both Cabinets and Countertops
   const bestSellersCabinetsAndCountertops = [];
-
-  // Get Cabinet products (from best sellers)
-  const cabinetProducts = bestSellersFormatted
-    .filter((product) => product.category?.slug.toLowerCase() === 'cabinets')
-    .slice(0, 4); // Take top 4 cabinet products
-
-  if (cabinetProducts.length > 0) {
-    bestSellersCabinetsAndCountertops.push({
-      categoryName: 'Cabinets',
-      categorySlug: 'cabinets',
-      products: cabinetProducts,
-    });
-  }
 
   // Get Countertop products (use fetched top countertops since they're not in best sellers)
   const topCountertopsData = topCountertops.success
