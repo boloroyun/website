@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import { cabinetBrands, cabinetQuoteHref, cabinetSelection, cabinetSelectionText } from '../lib/cabinet-brands';
 import { cabinetMenu, withCabinetMenu } from '../lib/cabinet-navigation';
 
-test('only approved manufacturers are shown, alphabetically', () => {
-  assert.equal(cabinetBrands.length, 12);
+test('catalog-supported manufacturers are unique and alphabetically ordered', () => {
+  assert.equal(cabinetBrands.length, 13);
   assert.deepEqual(cabinetBrands.map(b => b.name), [...cabinetBrands.map(b => b.name)].sort((a,b) => a.localeCompare(b, 'en', { numeric: true })));
   assert.equal(new Set(cabinetBrands.map(b => b.slug)).size, cabinetBrands.length);
 });
@@ -91,4 +91,23 @@ test('J&K VA Spring 2026 door styles and codes are price-free and quote-selectab
   assert.match(cabinetSelectionText(selection), /Cabinet brand: J&K Cabinetry/);
   assert.match(cabinetSelectionText(selection), /Collection: E-Series/);
   assert.match(cabinetSelectionText(selection), /Style code: E3/);
+});
+
+
+test('Adornus four specbooks supply distinct series and door styles without prices', () => {
+ const adornus = cabinetBrands.find(b => b.slug === 'adornus');
+ assert.ok(adornus);
+ assert.deepEqual(adornus.collections, ['Alusso Series','Designer Series','Essential Series','Metropolitan Series']);
+ assert.equal(adornus.styles.length, 20);
+ assert.equal(new Set(adornus.styles.map(s => s.slug)).size, adornus.styles.length);
+ assert.ok(adornus.styles.every(s => !('price' in s) && !('cost' in s)));
+ const alusso = adornus.styles.find(s => s.slug === 'alusso-series-soho');
+ assert.ok(alusso);
+ assert.equal(alusso.finishes?.length,23);
+ const chosen = adornus.styles.find(s => s.slug === 'metropolitan-series-shaker');
+ const href = new URL(cabinetQuoteHref(adornus, chosen),'https://isolated.test');
+ const selection = cabinetSelection(href.searchParams.get('cabinetBrand'),href.searchParams.get('cabinetStyle'));
+ assert.ok(selection);
+ assert.match(cabinetSelectionText(selection),/Collection: Metropolitan Series/);
+ assert.match(cabinetSelectionText(selection),/Door style: Shaker/);
 });

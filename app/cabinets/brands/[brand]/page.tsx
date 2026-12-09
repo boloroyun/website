@@ -19,6 +19,7 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
         <h3 className="text-xl font-semibold">{style.name}</h3>
         {style.code && <p className="text-sm text-gray-600 mt-1">Style code: {style.code}</p>}
         {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}
+        {!!style.finishes?.length && <p className="mt-2 text-sm text-gray-600">Finish options: {style.finishes.join(', ')}. Confirm availability and selection when requesting a quote.</p>}
         <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>
       </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>}
     </div></main></>;

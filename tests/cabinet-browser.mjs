@@ -37,7 +37,7 @@ try {
   await goto('/cabinets/brands');
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
   const cards = await page.$$eval('a[href^="/cabinets/brands/"]', nodes => nodes.length);
-  assert.equal(cards, 12, '12 approved manufacturers visible');
+  assert.equal(cards, 13, '13 catalog-supported manufacturers visible');
   await page.waitForSelector('button');
   await clickByText('button', 'Cabinets ▾');
   await page.waitForSelector('a[href="/cabinets/brands"]');

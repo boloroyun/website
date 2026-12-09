@@ -4,6 +4,7 @@ export interface CabinetStyle {
   code?: string;
   collection?: string;
   finish?: string;
+  finishes?: string[];
   image?: string;
 }
 export interface CabinetBrand {
@@ -16,6 +17,29 @@ export interface CabinetBrand {
 }
 // Only owner-confirmed offerings. Add approved images and guides here.
 export const cabinetBrands: CabinetBrand[] = [
+  // Catalog-sourced Adornus collections; confirm current local availability before quoting.
+  { slug: 'adornus', name: 'Adornus Cabinetry', collections: ['Alusso Series', 'Designer Series', 'Essential Series', 'Metropolitan Series'], styles: [
+    { slug: 'alusso-series-soho', name: 'SOHO', collection: 'Alusso Series', finishes: ["Walnut (Textured)","Java (Textured)","Sunset (Textured)","Ice (Textured)","Rift (Textured)","Pebble (Textured)","Marigold (Textured)","Noir (Textured)","Canella (Textured)","Realm (Textured)","Lofty (Textured)","Fad (Textured)","Flaxen (Textured)","Bruno (Textured)","Impulse (Textured)","Black (Gloss)","Cashmere (Gloss)","Sunny White (Gloss)","Tortora (Gloss)","Black (Matte)","Cashmere (Matte)","Sunny White (Matte)","Tortora (Matte)"] },
+    { slug: 'designer-series-hampton', name: 'Hampton', collection: 'Designer Series' },
+    { slug: 'designer-series-quincy', name: 'Quincy', collection: 'Designer Series' },
+    { slug: 'designer-series-vail', name: 'Vail', collection: 'Designer Series' },
+    { slug: 'designer-series-kingsley', name: 'Kingsley', collection: 'Designer Series' },
+    { slug: 'designer-series-blakeney', name: 'Blakeney', collection: 'Designer Series' },
+    { slug: 'designer-series-providence', name: 'Providence', collection: 'Designer Series' },
+    { slug: 'designer-series-fresno', name: 'Fresno', collection: 'Designer Series' },
+    { slug: 'designer-series-soho', name: 'SoHo', collection: 'Designer Series' },
+    { slug: 'designer-series-manhattan', name: 'Manhattan', collection: 'Designer Series' },
+    { slug: 'essential-series-hampton', name: 'Hampton', collection: 'Essential Series' },
+    { slug: 'essential-series-fresno', name: 'Fresno', collection: 'Essential Series' },
+    { slug: 'essential-series-vail', name: 'Vail', collection: 'Essential Series' },
+    { slug: 'essential-series-providence', name: 'Providence', collection: 'Essential Series' },
+    { slug: 'essential-series-artesia', name: 'Artesia', collection: 'Essential Series' },
+    { slug: 'essential-series-belmont', name: 'Belmont', collection: 'Essential Series' },
+    { slug: 'essential-series-chelsea', name: 'Chelsea', collection: 'Essential Series' },
+    { slug: 'essential-series-empire', name: 'Empire', collection: 'Essential Series' },
+    { slug: 'essential-series-soho', name: 'Soho', collection: 'Essential Series' },
+    { slug: 'metropolitan-series-shaker', name: 'Shaker', collection: 'Metropolitan Series' },
+  ] },
   { slug: '21st-century', name: '21st Century Cabinetry', styles: [
     { slug: 'avalon', name: 'Avalon', code: 'AL' },
     { slug: 'wild-wood', name: 'Wild Wood', code: 'WW' },
