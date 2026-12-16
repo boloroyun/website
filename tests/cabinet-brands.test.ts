@@ -162,3 +162,14 @@ test('Fabuwood owner-supplied 2026 photo ZIP provides ten explicit Allure and Qu
   assert.match(cabinetSelectionText(selection), /Door style: Lavari/);
   assert.match(cabinetSelectionText(selection), /Finish: Indigo/);
 });
+
+
+test('All eight approved J&K VA cabinet door photos map to their own local assets', () => {
+ const brand = cabinetBrands.find(b=>b.slug==='jk');
+ assert.ok(brand);
+ assert.equal(brand.styles.length,8);
+ for (const style of brand.styles) {
+   assert.equal(style.image,'/images/cabinets/jk/'+style.slug+'.webp');
+   assert.ok(!('price' in style) && !('cost' in style));
+ }
+});
