@@ -88,6 +88,11 @@ try {
   await page.waitForFunction(()=>document.querySelector('#century-door-styles [aria-pressed="true"]'));
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('B09'));
+  assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]', img => img.complete && img.naturalWidth > 0 && img.getAttribute('alt')?.includes('cabinet door sample')), 'selected door photo renders in estimate cart');
+  assert.match(await page.$eval('#estimate-cart [data-cart-style-name]', el => el.textContent), /Avalon|Wild Wood|Aspen|Sedona|Gray Stone|Dove White Shaker|Charlton|Perla|Glacier|Sterling|Kingston|Nova|White Stone|Vista|Barley|Willow|Sierra/);
+  await page.evaluate(() => [...document.querySelectorAll('#century-door-styles button')].find(el => el.textContent.includes('Vista'))?.click());
+  await page.waitForFunction(() => document.querySelector('#estimate-cart [data-cart-style-name]')?.textContent?.includes('Vista'));
+  assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]', img => img.src.includes('/images/cabinets/21st-century/vista.') && img.complete && img.naturalWidth > 0), 'changing the chosen door style updates the cart photo to Vista');
   assert.match(await page.$eval('#estimate-cart',el=>el.textContent),/1 cabinets/);
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2');
