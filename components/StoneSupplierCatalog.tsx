@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stoneSuppliers } from '@/lib/stone-catalog';
+import { MoreVertical } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stoneSuppliers, type StoneCatalogItem } from '@/lib/stone-catalog';
 
 const PAGE_SIZE = 24;
 
@@ -19,6 +20,52 @@ function SupplierStonePhoto({ src, name, supplier, fullView = false }: { src?: s
         <span className="absolute inset-0 flex items-center justify-center text-center text-xs sm:text-sm text-gray-500 px-3">Supplier photo not available</span>
       )}
     </span>
+  );
+}
+
+function StoneCatalogCard({ item }: { item: StoneCatalogItem }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const lastTrigger = useRef<HTMLButtonElement | null>(null);
+  const openDetails = (event: MouseEvent<HTMLButtonElement>) => {
+    lastTrigger.current = event.currentTarget;
+    setDetailsOpen(true);
+  };
+  const quoteHref = stoneQuoteHref(item);
+  const quoteLabel = 'Get quote for ' + item.name + ' from ' + item.supplier;
+
+  return (
+    <article data-stone-card className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
+        <button type="button" aria-label={'View ' + item.name + ' from ' + item.supplier} aria-haspopup="dialog" aria-expanded={detailsOpen} onClick={openDetails} className="block w-full text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600">
+          <SupplierStonePhoto src={item.image} name={item.name} supplier={item.supplier} />
+          <span data-stone-name title={item.name} className="block h-10 truncate px-3 leading-10 text-sm font-semibold text-gray-900">{item.name}</span>
+        </button>
+        <div className="flex items-center gap-2 px-2 pb-2 sm:px-3 sm:pb-3">
+          <Link data-stone-quote href={quoteHref} prefetch={false} aria-label={quoteLabel} className="flex h-10 min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-md bg-blue-600 px-2 text-xs font-medium text-white hover:bg-blue-700 sm:text-sm focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">Get Quote</Link>
+          <button type="button" data-stone-more aria-label={'More details for ' + item.name + ' from ' + item.supplier} title="More details" aria-haspopup="dialog" aria-expanded={detailsOpen} onClick={openDetails} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 text-gray-700 hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+            <MoreVertical className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+        <DialogContent className="w-[92vw] max-h-[90dvh] overflow-y-auto rounded-lg" onCloseAutoFocus={event => {
+          event.preventDefault();
+          lastTrigger.current?.focus();
+        }}>
+          <DialogHeader className="pr-7">
+            <DialogTitle className="leading-snug">{item.name}</DialogTitle>
+            <DialogDescription>{item.material} · {item.supplier}{item.brand ? ' · ' + item.brand : ''}</DialogDescription>
+          </DialogHeader>
+          <SupplierStonePhoto src={item.image} name={item.name} supplier={item.supplier} fullView />
+          <p className="text-xs text-gray-600">Supplier catalog photo · actual slab may vary.</p>
+          <dl className="border-t pt-3 text-sm text-gray-600">
+            <dt className="font-medium text-gray-800">Supplier location</dt>
+            <dd className="mt-1">{item.location}</dd>
+            <dd className="mt-2 text-xs leading-relaxed">{item.locationStatus}</dd>
+          </dl>
+          <a href={item.source} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-700 underline">View original supplier collection</a>
+          <Link href={quoteHref} prefetch={false} aria-label={quoteLabel} className="block w-full text-center rounded-md bg-blue-600 hover:bg-blue-700 text-white px-3 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">Get Quote</Link>
+        </DialogContent>
+      </Dialog>
+    </article>
   );
 }
 
@@ -40,7 +87,7 @@ export default function StoneSupplierCatalog() {
       <div className="border-b border-gray-200 pb-7 mb-6">
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">Countertops &amp; Stone Catalog</h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-gray-600">
-          Explore {stoneCatalog.length.toLocaleString('en-US')} stone colors from four suppliers. Select a stone for its full image, supplier details and quote options. Confirm actual slab availability with our team.
+          Explore {stoneCatalog.length.toLocaleString('en-US')} stone colors from four suppliers. Use the three-dot button to view stone and supplier details, or Get Quote to request an estimate. Confirm actual slab availability with our team.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-4 bg-white rounded-lg border p-4 mb-6">
@@ -71,33 +118,7 @@ export default function StoneSupplierCatalog() {
       </div>
       {visibleItems.length > 0 ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleItems.map(item => (
-            <article key={stoneCatalogKey(item)} data-stone-card className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
-              <Dialog>
-                <DialogTrigger asChild>
-                  <button type="button" aria-label={'View ' + item.name + ' from ' + item.supplier} className="block w-full text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600">
-                    <SupplierStonePhoto src={item.image} name={item.name} supplier={item.supplier} />
-                    <span data-stone-name title={item.name} className="block h-11 truncate px-3 leading-[2.75rem] text-sm font-semibold text-gray-900">{item.name}</span>
-                  </button>
-                </DialogTrigger>
-                <DialogContent className="w-[92vw] max-h-[90dvh] overflow-y-auto rounded-lg">
-                  <DialogHeader className="pr-7">
-                    <DialogTitle className="leading-snug">{item.name}</DialogTitle>
-                    <DialogDescription>{item.material} · {item.supplier}{item.brand ? ' · ' + item.brand : ''}</DialogDescription>
-                  </DialogHeader>
-                  <SupplierStonePhoto src={item.image} name={item.name} supplier={item.supplier} fullView />
-                  <p className="text-xs text-gray-600">Supplier catalog photo · actual slab may vary.</p>
-                  <dl className="border-t pt-3 text-sm text-gray-600">
-                    <dt className="font-medium text-gray-800">Supplier location</dt>
-                    <dd className="mt-1">{item.location}</dd>
-                    <dd className="mt-2 text-xs leading-relaxed">{item.locationStatus}</dd>
-                  </dl>
-                  <a href={item.source} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-700 underline">View original supplier collection</a>
-                  <Link href={stoneQuoteHref(item)} aria-label={'Request a quote for ' + item.name + ' from ' + item.supplier} className="block w-full text-center rounded-md bg-blue-600 hover:bg-blue-700 text-white px-3 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">Request a Quote</Link>
-                </DialogContent>
-              </Dialog>
-            </article>
-          ))}
+          {visibleItems.map(item => <StoneCatalogCard key={stoneCatalogKey(item)} item={item} />)}
         </div>
       ) : (
         <div className="rounded-lg border bg-white text-center py-12 px-5">
