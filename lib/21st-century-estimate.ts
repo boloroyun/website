@@ -22,7 +22,7 @@ export function validateEstimate(data:unknown): EstimatePayload {
   const name=text('name',100), email=text('email',254), phone=text('phone',40), zipCode=text('zipCode',20), notes=text('notes',2000), website=text('website',200);
   if(name.length<2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter your name and valid email');
   if(website) throw new Error('Invalid request');
-  if(!Array.isArray(o.items)||o.items.length<1||o.items.length>max) throw new Error('Add between 1 and 60 cabinet items');
+  if(!Array.isArray(o.items)||o.items.length<1||o.items.length>maxItems) throw new Error('Add between 1 and 60 cabinet items');
   const seen=new Set<string>();
   const items=o.items.map((v)=>{
     if(!v||typeof v!=='object'||Array.isArray(v)) throw new Error('Invalid item');
