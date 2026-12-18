@@ -124,8 +124,8 @@ const ProductPage = async ({ params }: ProductPageProps) => {
         sku={product.sku}
         image={productImages}
         brand={product.brand ? { name: product.brand } : undefined}
-        offers={{
-          price: product.pricingType === 'quote' ? 0 : minPrice,
+        offers={product.pricingType === 'fixed' ? {
+          price: minPrice,
           priceCurrency: 'USD',
           availability: 'https://schema.org/InStock',
           url: productUrl,
@@ -134,7 +134,7 @@ const ProductPage = async ({ params }: ProductPageProps) => {
           )
             .toISOString()
             .split('T')[0],
-        }}
+        } : undefined}
         aggregateRating={
           product.numReviews > 0
             ? {
