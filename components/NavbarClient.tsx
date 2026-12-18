@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { cabinetMenu } from '@/lib/cabinet-navigation';
+import { cabinetMenu, STONE_CATALOG_HREF } from '@/lib/cabinet-navigation';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import Image from 'next/image';
 import MobileNavMenu from './MobileNavMenu';
@@ -245,7 +245,7 @@ const NavbarClient = () => {
               </div>
             </div>
 
-            <div className="hidden lg:flex justify-center mt-2">
+            <div className="hidden lg:flex justify-center mt-2 gap-2">
               <Popover>
                 <PopoverTrigger asChild>
                   <button className="px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">Cabinets ▾</button>
@@ -256,6 +256,7 @@ const NavbarClient = () => {
                   ))}
                 </PopoverContent>
               </Popover>
+              <Link href={STONE_CATALOG_HREF} className="px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">Countertops &amp; Stones</Link>
             </div>
             {/* Desktop Navigation Menu - Hidden as requested */}
             {/* <div

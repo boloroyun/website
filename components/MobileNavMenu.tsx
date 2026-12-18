@@ -21,7 +21,7 @@ import { MdFace4 } from 'react-icons/md';
 import { useAtom } from 'jotai';
 import { hamburgerMenuState } from './store';
 import Link from 'next/link';
-import { withCabinetMenu } from '@/lib/cabinet-navigation';
+import { withCabinetMenu, withStoneMenu } from '@/lib/cabinet-navigation';
 import Image from 'next/image';
 
 export interface NavItem {
@@ -136,7 +136,7 @@ const MobileNavMenu = ({ navItems }: MobileNavMenuProps) => {
 
         {/* Menu items with submenus */}
         <div className="space-y-4">
-          {withCabinetMenu(navItems).map((item) => (
+          {withStoneMenu(withCabinetMenu(navItems)).map((item) => (
             <div key={item.name}>
               <div
                 className="flex items-center justify-between py-2 border-b border-b-gray-300 text-black cursor-pointer"

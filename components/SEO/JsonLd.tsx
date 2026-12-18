@@ -112,7 +112,7 @@ export function ProductJsonLd({
   brand?: {
     name: string;
   };
-  offers: {
+  offers?: {
     price: number;
     priceCurrency: string;
     availability: string;
@@ -144,10 +144,12 @@ export function ProductJsonLd({
         name: brand.name,
       },
     }),
-    offers: {
-      '@type': 'Offer',
-      ...offers,
-    },
+    ...(offers && {
+      offers: {
+        '@type': 'Offer',
+        ...offers,
+      },
+    }),
     ...(aggregateRating && {
       aggregateRating: {
         '@type': 'AggregateRating',
