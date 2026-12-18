@@ -97,5 +97,5 @@ export function stonePhotoSources(item: Pick<StoneCatalogItem, 'supplier' | 'ima
     // thousand pixels wide. Fetch it on demand instead of on every grid tile.
     if (view !== 'card') variants.push(atPath(path.replace('/media/thumb/', '/')));
   }
-  return [...new Set([...variants, image])];
+  return Array.from(new Set([...variants, image]));
 }
