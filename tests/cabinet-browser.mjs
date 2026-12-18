@@ -5,7 +5,7 @@ import puppeteer from 'puppeteer';
 
 const host = 'http://127.0.0.1:3100';
 const assertUniformStoneCards = async page => {
-  const tiles = await page.$eval('[data-stone-card]', cards => cards.map(card => {
+  const tiles = await page.$$eval('[data-stone-card]', cards => cards.map(card => {
     const rect = card.getBoundingClientRect();
     const name = card.querySelector('[data-stone-name]');
     const photo = card.querySelector('img');
