@@ -88,7 +88,7 @@ try {
   await page.keyboard.press('Escape');
   await page.click('[data-site-category="COUNTERTOPS"]');
   await page.waitForSelector('a[href="/countertops/supplier-catalog"]', {visible:true});
-  const stoneMenu = await page.$eval('a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({ name: link.textContent.trim(), material: new URL(link.href).searchParams.get('material') })));
+  const stoneMenu = await page.$$eval('[role="dialog"] a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({ name: link.textContent.trim(), material: new URL(link.href).searchParams.get('material') })));
   const materials = ['Granite','Marble','Quartz','Quartzite','Porcelain','Soapstone','Travertine','Dolomite','Limestone','Basalt','Engineered Marble','Mineral Surfaces','Ultracompact Surfaces','Natural Stone','Semi-Precious Stone','Calcite','Onyx','Slate'];
   assert.deepEqual(stoneMenu, [{name:'View All Countertops',material:null}, ...materials.map(material => ({name:material,material}))], 'desktop menu contains all 18 material types without duplicates');
   await page.click('a[href="/countertops/supplier-catalog?material=Granite"]');
@@ -119,7 +119,7 @@ try {
   await assertAllMaterials();
   await page.select('#stone-material', 'Mineral Surfaces');
   await assertMaterial('Mineral Surfaces');
-  await page.goBack();
+  await page.goBack({waitUntil:'domcontentloaded',timeout:20000});
   await assertAllMaterials();
   await goto('/category/countertops/quartzite');
   await assertMaterial('Quartzite');
@@ -178,7 +178,7 @@ try {
   assert.ok(visible, 'mobile Shop by Brand submenu link is visible');
   await page.click('[role="dialog"] button[aria-label="Toggle COUNTERTOPS submenu"]');
   await page.waitForSelector('[role="dialog"] a[href="/countertops/supplier-catalog"]', {visible:true});
-  const mobileStoneMenu = await page.$eval('[role="dialog"] a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({name:link.textContent.trim(),material:new URL(link.href).searchParams.get('material')})));
+  const mobileStoneMenu = await page.$$eval('[role="dialog"] a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({name:link.textContent.trim(),material:new URL(link.href).searchParams.get('material')})));
   assert.deepEqual(mobileStoneMenu, stoneMenu, 'mobile menu matches desktop');
   await page.click('[role="dialog"] a[href="/countertops/supplier-catalog?material=Slate"]');
   await assertMaterial('Slate');
