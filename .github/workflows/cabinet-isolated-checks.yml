@@ -12,6 +12,9 @@ on:
       - 'app/product/**'
       - 'app/products/**'
       - 'tests/cabinet-brands.test.ts'
+      - 'tests/21st-century-sku-catalog.test.ts'
+      - 'lib/21st-century-catalog.ts'
+      - 'components/CenturyProductBrowser.tsx'
       - 'tests/cabinet-browser.mjs'
       - 'scripts/sync-cabinet-images.mjs'
       - '.github/workflows/cabinet-photo-import.yml'
@@ -52,7 +55,7 @@ jobs:
       - name: Generate Prisma client without database connection
         run: npx prisma generate
       - name: Verify cabinet menu and quote selection
-        run: npx tsx --test tests/cabinet-brands.test.ts tests/stone-catalog.test.ts
+        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/stone-catalog.test.ts
       - name: Verify locally hosted cabinet images
         run: node scripts/verify-cabinet-images.mjs
       - name: Typecheck
