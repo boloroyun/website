@@ -22,7 +22,7 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: '21st-century', name: '21st Century Cabinetry', image: '/images/cabinets/21st-century/aspen.webp', styles: [
     { slug: 'avalon', name: 'Avalon', code: 'AL', image: '/images/cabinets/21st-century/avalon.jpg' },
     { slug: 'wild-wood', name: 'Wild Wood', code: 'WW', image: '/images/cabinets/21st-century/wild-wood.jpg' },
-    { slug: 'aspen', name: 'Aspen', code: 'AN', image: 'https://21stcenturycd.com/wp-content/uploads/2025/03/Aspen-door.webp' },
+    { slug: 'aspen', name: 'Aspen', code: 'AN', image: '/images/cabinets/21st-century/aspen.webp' },
     { slug: 'sedona', name: 'Sedona', code: 'SE', image: '/images/cabinets/21st-century/sedona.jpg' },
     { slug: 'gray-stone', name: 'Gray Stone', code: 'GR', image: '/images/cabinets/21st-century/gray-stone.webp' },
     { slug: 'dove-white-shaker', name: 'Dove White Shaker', code: 'DS', image: '/images/cabinets/21st-century/dove-white-shaker.jpg' },
