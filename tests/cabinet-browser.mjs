@@ -33,6 +33,7 @@ const assertUniformStoneCards = async page => {
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
 const captured = [];
+const unavailableOriginal = 'https://cdn.msisurfaces.com/images/colornames/fullslab/african-rainbow-granite.jpg';
 const browserErrors = [];
 page.on('pageerror', error => browserErrors.push(String(error)));
 page.on('console', msg => { if (msg.type() === 'error') browserErrors.push(msg.text().slice(0,350)); });
@@ -43,6 +44,7 @@ page.on('request', async request => {
     captured.push(JSON.parse(request.postData() || '{}'));
     return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, id: 'mock-quote-only' }) });
   }
+  if (url === unavailableOriginal) return request.respond({status: 404, body: 'mock unavailable original'});
   // Use a tiny local mock response for approved supplier image URLs; no external network calls.
   if (request.resourceType() === 'image' && /^https:\/\/(www\.ewmarble\.com|cdn\.msisurfaces\.com|assetstools\.cosentino\.com|cosmosgranite\.nyc3\.cdn\.digitaloceanspaces\.com|s3\.us-east-1\.amazonaws\.com)\//.test(url)) {
     return request.respond({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+VZnQAAAAASUVORK5CYII=', 'base64') });
@@ -140,6 +142,8 @@ try {
   await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stone-more'));
   const firstPhotoSrc = await page.$eval('[data-stone-photo] img', img => img.src);
+  assert.equal(firstPhotoSrc, 'https://cdn.msisurfaces.com/images/colornames/absolute-black-granite.jpg');
+  const expectedSlab = 'https://cdn.msisurfaces.com/images/colornames/fullslab/absolute-black-granite.jpg';
   const tileWidth = await page.$eval('[data-stone-card]', card => card.getBoundingClientRect().width);
   await page.click('[data-stone-photo]');
   await page.waitForSelector('[role="dialog"] [data-stone-photo-viewer] img', {visible:true});
@@ -150,10 +154,24 @@ try {
       dialog.getBoundingClientRect().width > cardWidth * 2 &&
       image.getBoundingClientRect().height <= window.innerHeight * .75 &&
       !dialog.innerText.includes('Supplier location');
-  }, firstPhotoSrc, tileWidth), 'photo click opens a larger uncropped original image, distinct from details');
+  }, expectedSlab, tileWidth), 'photo click opens a larger uncropped original image, distinct from details');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stone-photo'));
+  // A missing full-slab asset must gracefully fall back to the matched close-up.
+  await page.select('#stone-supplier', 'MSI Surfaces');
+  await page.type('#stone-search', 'African Rainbow', {delay:20});
+  await page.waitForFunction(() => document.querySelector('[data-stone-name]')?.textContent.trim() === 'African Rainbow');
+  await page.click('[data-stone-photo]');
+  await page.waitForSelector('[role="dialog"] [data-stone-photo-viewer] img', {visible:true});
+  await page.waitForFunction(() => {
+    const img = document.querySelector('[data-stone-photo-viewer] img');
+    return img?.src === 'https://cdn.msisurfaces.com/images/colornames/african-rainbow-granite.jpg' && img.naturalWidth > 0;
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', {hidden:true});
+  await clickByText('button', 'Clear filters');
+  await page.waitForFunction(() => document.querySelector('#stone-search')?.value === '');
   await page.select('#stone-supplier', 'Cosmos Surfaces');
   await page.waitForFunction(() => [...document.querySelectorAll('main article')].length > 0 &&
     [...document.querySelectorAll('main article')].every(art => art.querySelector('button')?.getAttribute('aria-label')?.includes('Cosmos Surfaces')));
