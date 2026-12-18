@@ -9,7 +9,7 @@ export default function QuotePage() {
   const productId = searchParams.get('productId');
   const productName = searchParams.get('productName');
   const sku = searchParams.get('sku');
-  const selection = cabinetSelection(searchParams.get('cabinetBrand'), searchParams.get('cabinetStyle'));
+  const selection = cabinetSelection(searchParams.get('cabinetBrand'), searchParams.get('cabinetStyle'), searchParams.get('cabinetFinish'));
   const selectedName = selection ? [selection.brand, selection.style, selection.finish].filter(Boolean).join(' — ') : productName;
 
   return (
