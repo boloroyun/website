@@ -88,8 +88,43 @@ try {
   await page.keyboard.press('Escape');
   await page.click('[data-site-category="COUNTERTOPS"]');
   await page.waitForSelector('a[href="/countertops/supplier-catalog"]', {visible:true});
-  assert.ok(await page.$eval('a[href="/countertops/supplier-catalog"]', link => link.textContent.trim() === 'Countertop Catalog'));
-  await page.keyboard.press('Escape');
+  const stoneMenu = await page.$$eval('[role="dialog"] a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({ name: link.textContent.trim(), material: new URL(link.href).searchParams.get('material') })));
+  const materials = ['Granite','Marble','Quartz','Quartzite','Porcelain','Soapstone','Travertine','Dolomite','Limestone','Basalt','Engineered Marble','Mineral Surfaces','Ultracompact Surfaces','Natural Stone','Semi-Precious Stone','Calcite','Onyx','Slate'];
+  assert.deepEqual(stoneMenu, [{name:'View All Countertops',material:null}, ...materials.map(material => ({name:material,material}))], 'desktop menu contains all 18 material types without duplicates');
+  await page.click('a[href="/countertops/supplier-catalog?material=Granite"]');
+  const assertMaterial = async material => {
+    await page.waitForFunction(expected => {
+      const cards = [...document.querySelectorAll('[data-stone-card]')];
+      return location.pathname === '/countertops/supplier-catalog' &&
+        new URLSearchParams(location.search).get('material') === expected &&
+        document.querySelector('#stone-material')?.value === expected &&
+        document.querySelector('main h1')?.textContent.trim() === expected + ' Countertops' &&
+        cards.length > 0 && cards.every(card => card.dataset.stoneMaterial === expected);
+    }, {timeout:20000}, material);
+  };
+  await assertMaterial('Granite');
+  await page.click('[data-site-category="COUNTERTOPS"]');
+  await page.waitForSelector('a[href="/countertops/supplier-catalog?material=Marble"]', {visible:true});
+  await page.click('a[href="/countertops/supplier-catalog?material=Marble"]');
+  await assertMaterial('Marble');
+  await page.click('[data-site-category="COUNTERTOPS"]');
+  await page.waitForSelector('a[href="/countertops/supplier-catalog"]', {visible:true});
+  await page.click('a[href="/countertops/supplier-catalog"]');
+  const assertAllMaterials = async () => {
+    await page.waitForFunction(() => location.pathname === '/countertops/supplier-catalog' &&
+      !location.search && document.querySelector('#stone-material')?.value === '' &&
+      document.querySelector('main h1')?.textContent.trim() === 'Countertops' &&
+      document.querySelector('main')?.innerText.includes('of 1,499 listings'), {timeout:20000});
+  };
+  await assertAllMaterials();
+  await page.select('#stone-material', 'Mineral Surfaces');
+  await assertMaterial('Mineral Surfaces');
+  await page.goBack({waitUntil:'domcontentloaded',timeout:20000});
+  await assertAllMaterials();
+  await goto('/category/countertops/quartzite');
+  await assertMaterial('Quartzite');
+  await goto('/category/countertops');
+  await assertAllMaterials();
   await goto('/category/cabinets');
   await page.waitForFunction(() => location.pathname === '/cabinets/brands');
   await goto('/products/cabinets');
@@ -141,6 +176,28 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')), { timeout: 20000 });
   const visible = await page.evaluate(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')));
   assert.ok(visible, 'mobile Shop by Brand submenu link is visible');
+  const stoneToggle = '[role="dialog"] button[aria-label="Toggle COUNTERTOPS submenu"]';
+  await page.waitForFunction(selector => [...document.querySelectorAll(selector)].some(el => el.getClientRects().length > 0), {timeout:20000}, stoneToggle);
+  const clickedStoneToggle = await page.evaluate(selector => {
+    const el = [...document.querySelectorAll(selector)].find(el => el.getClientRects().length > 0);
+    if (!el) return false;
+    el.scrollIntoView({block:'center'});
+    el.click();
+    return true;
+  }, stoneToggle);
+  assert.ok(clickedStoneToggle, 'mobile countertop submenu toggle is visible');
+  await page.waitForSelector('[role="dialog"] ul a[href="/countertops/supplier-catalog"]', {visible:true});
+  const mobileStoneMenu = await page.$$eval('[role="dialog"] ul a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({name:link.textContent.trim(),material:new URL(link.href).searchParams.get('material')})));
+  assert.deepEqual(mobileStoneMenu, stoneMenu, 'mobile menu matches desktop');
+  const clickedSlate = await page.evaluate(() => {
+    const link = [...document.querySelectorAll('[role="dialog"] a[href="/countertops/supplier-catalog?material=Slate"]')].find(el => el.getClientRects().length > 0);
+    if (!link) return false;
+    link.scrollIntoView({block:'center'});
+    link.click();
+    return true;
+  });
+  assert.ok(clickedSlate, 'mobile Slate link is accessible in the scrollable drawer');
+  await assertMaterial('Slate');
   await page.setViewport({width:1365,height:900});
   await goto('/countertops/supplier-catalog');
   await assertSingleHeader(page);

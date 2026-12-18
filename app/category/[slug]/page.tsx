@@ -19,11 +19,12 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
   const { slug } = params;
   // Cabinet browsing is now manufacturer-first; preserve legacy product data.
   if (slug.toLowerCase() === 'cabinets') redirect('/cabinets/brands');
+  // The complete supplier catalog replaces the partial legacy category view.
+  if (slug.toLowerCase() === 'countertops') redirect('/countertops/supplier-catalog');
 
   const categoryResult = await getCategoryWithProducts(slug);
 
   if (!categoryResult.success || !categoryResult.data) {
-    if (slug.toLowerCase() === 'countertops') redirect('/countertops/supplier-catalog');
     notFound();
   }
 
@@ -47,13 +48,6 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
               />
             )}
         </div>
-
-        {slug.toLowerCase() === 'countertops' && (
-          <div className="mb-8 bg-white border rounded-lg p-5 flex flex-wrap gap-4 items-center justify-between">
-            <div><h2 className="text-xl font-semibold">Explore supplier stone colors</h2><p className="text-gray-600 mt-1">Search by material, supplier and location. Request a customized quote.</p></div>
-            <Link href="/countertops/supplier-catalog" className="rounded-md bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 font-medium">Browse Stone Catalog</Link>
-          </div>
-        )}
 
         {/* Subcategories */}
         {category.subCategories && category.subCategories.length > 0 && (

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { countertopMaterial, STONE_CATALOG_HREF } from '@/lib/stone-materials';
 import { MoreVertical } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stoneSuppliers, stonePhotoSources, type StonePhotoView, type StoneCatalogItem } from '@/lib/stone-catalog';
@@ -49,7 +51,7 @@ function StoneCatalogCard({ item }: { item: StoneCatalogItem }) {
   const quoteLabel = 'Get quote for ' + item.name + ' from ' + item.supplier;
 
   return (
-    <article data-stone-card className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <article data-stone-card data-stone-material={item.material} className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white">
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <button type="button" data-stone-photo aria-label={'View full image of ' + item.name + ' from ' + item.supplier} aria-haspopup="dialog" aria-expanded={dialogOpen && view === 'photo'} onClick={event => openViewer(event, 'photo')} className="block w-full cursor-zoom-in text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-600">
           <SupplierStonePhoto item={item} />
@@ -98,41 +100,57 @@ function StoneCatalogCard({ item }: { item: StoneCatalogItem }) {
 }
 
 export default function StoneSupplierCatalog() {
-  const [query, setQuery] = useState('');
-  const [supplier, setSupplier] = useState('');
-  const [material, setMaterial] = useState('');
-  const [page, setPage] = useState(1);
+  // The URL is the filter state, so menu links, refresh, and back/forward
+  // always select the same collection. Keep changes client-side for fast search.
+  const searchParams = useSearchParams();
+  const query = searchParams.get('q') || '';
+  const supplierParam = searchParams.get('supplier') || '';
+  const supplier = stoneSuppliers.includes(supplierParam) ? supplierParam : '';
+  const material = countertopMaterial(searchParams.get('material'));
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
+  function updateFilters(changes: Record<string, string>, push = false) {
+    const params = new URLSearchParams(window.location.search);
+    params.delete('page');
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
+    const url = STONE_CATALOG_HREF + (params.size ? '?' + params.toString() : '');
+    if (push) window.history.pushState(null, '', url);
+    else window.history.replaceState(null, '', url);
+  }
+  const setPage = (next: number) => updateFilters({ page: next > 1 ? String(next) : '' }, true);
   const filtered = useMemo(() => filterStoneCatalog(query, supplier, material), [query, supplier, material]);
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visibleItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const field = 'w-full rounded-md bg-white border border-gray-300 px-3 py-3 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-blue-600';
-  const clearFilters = () => { setQuery(''); setSupplier(''); setMaterial(''); setPage(1); };
+  const clearFilters = () => window.history.pushState(null, '', STONE_CATALOG_HREF);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <div className="border-b border-gray-200 pb-7 mb-6">
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">Countertops</h1>
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">{material ? material + ' Countertops' : 'Countertops'}</h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-gray-600">
-          Explore {stoneCatalog.length.toLocaleString('en-US')} stone colors from four suppliers. Click a stone to see its full image, or use the three-dot button for supplier details. Confirm actual slab availability with our team.
+          Explore {(material ? filterStoneCatalog('', '', material).length : stoneCatalog.length).toLocaleString('en-US')} {material ? material.toLowerCase() + ' colors' : 'stone colors'} from our suppliers. Click a stone to see its full image, or use the three-dot button for supplier details. Confirm actual slab availability with our team.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-4 bg-white rounded-lg border p-4 mb-6">
         <div className="md:col-span-2">
           <label htmlFor="stone-search" className="block font-medium text-sm mb-2 text-gray-800">Search stone name or color</label>
-          <input id="stone-search" type="search" className={field} placeholder="e.g. Taj Mahal, Calacatta Silver" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+          <input id="stone-search" type="search" className={field} placeholder="e.g. Taj Mahal, Calacatta Silver" value={query} onChange={event => updateFilters({ q: event.target.value })} />
         </div>
         <div>
           <label htmlFor="stone-material" className="block font-medium text-sm mb-2 text-gray-800">Material</label>
-          <select id="stone-material" className={field} value={material} onChange={event => {setMaterial(event.target.value); setPage(1);}}>
+          <select id="stone-material" className={field} value={material} onChange={event => updateFilters({ material: event.target.value }, true)}>
             <option value="">All materials</option>
             {stoneMaterials.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </div>
         <div>
           <label htmlFor="stone-supplier" className="block font-medium text-sm mb-2 text-gray-800">Supplier</label>
-          <select id="stone-supplier" className={field} value={supplier} onChange={event => {setSupplier(event.target.value); setPage(1);}}>
+          <select id="stone-supplier" className={field} value={supplier} onChange={event => updateFilters({ supplier: event.target.value })}>
             <option value="">All suppliers</option>
             {stoneSuppliers.map(value => <option key={value} value={value}>{value}</option>)}
           </select>

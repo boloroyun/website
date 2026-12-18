@@ -1,3 +1,6 @@
+import { countertopMaterials, countertopMaterial, countertopMaterialHref, STONE_CATALOG_HREF } from './stone-materials';
+export { STONE_CATALOG_HREF } from './stone-materials';
+
 type MenuLink = { name: string; href: string };
 export function cabinetMenu(href: string, existing: MenuLink[] = []): MenuLink[] {
   const labels = ['Custom Cabinets', 'Stock & Semi-Custom Cabinets', 'Vanity Cabinets'];
@@ -16,19 +19,22 @@ export function withCabinetMenu<T extends { name: string; href: string; hasSubme
     ? { ...item, hasSubmenu: true, submenu: cabinetMenu(item.href, item.submenu) } : item);
 }
 
-export const STONE_CATALOG_HREF = '/countertops/supplier-catalog';
-
 export function withStoneMenu<T extends { name: string; href: string; hasSubmenu?: boolean; submenu?: MenuLink[] }>(items: T[]): T[] {
-  const isCountertops = (item: T) => item.name.toLowerCase() === 'countertops' || item.href === '/category/countertops';
+  const isCountertops = (item: T) => item.name.toLowerCase() === 'countertops' || item.href === '/category/countertops' || item.href === STONE_CATALOG_HREF;
   const base = items.some(isCountertops) ? items : [...items, { name: 'COUNTERTOPS', href: '/category/countertops' } as T];
   return base.map(item => isCountertops(item) ? {
     ...item,
     name: 'COUNTERTOPS',
+    href: STONE_CATALOG_HREF,
     hasSubmenu: true,
     submenu: [
-      { name: 'View All Countertops', href: item.href },
-      { name: 'Countertop Catalog', href: STONE_CATALOG_HREF },
-      ...(item.submenu || []).filter(link => link.href !== item.href && link.href !== STONE_CATALOG_HREF),
+      { name: 'View All Countertops', href: STONE_CATALOG_HREF },
+      ...countertopMaterials.map(material => ({ name: material, href: countertopMaterialHref(material) })),
+      // Keep any additional genuine legacy destinations, but never duplicate
+      // the canonical catalog or material links.
+      ...(item.submenu || []).filter(link => link.href !== item.href &&
+        link.href !== '/category/countertops' && link.href !== STONE_CATALOG_HREF &&
+        !link.href.startsWith(STONE_CATALOG_HREF + '?') && !countertopMaterial(link.name)),
     ],
   } : item);
 }

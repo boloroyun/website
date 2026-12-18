@@ -12,7 +12,7 @@ export type StoneCatalogItem = {
   image?: string;
 };
 
-export const stoneMaterials = manifest.categories;
+export { countertopMaterials as stoneMaterials } from './stone-materials';
 export const stoneSuppliers = Array.from(new Set(manifest.groups.map(group => group.supplier))).sort();
 const photoIndex = new Map<string, string>();
 for (const group of photoManifest.groups) {

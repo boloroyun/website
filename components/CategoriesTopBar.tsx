@@ -25,6 +25,7 @@ interface CategoriesTopBarProps {
 
 const CategoriesTopBar = ({ categories }: CategoriesTopBarProps) => {
   const [searchOpen, setSearchOpen] = useState(false);
+  const [openCategory, setOpenCategory] = useState<string | null>(null);
 
   return (
     <div data-site-category-nav className="bg-gray-50 border-b border-gray-200">
@@ -35,7 +36,7 @@ const CategoriesTopBar = ({ categories }: CategoriesTopBarProps) => {
             {withStoneMenu(withCabinetMenu(categories)).map((category) => (
               <div key={category.name} className="relative group flex-shrink-0">
                 {category.hasSubmenu && category.submenu ? (
-                  <Popover>
+                  <Popover open={openCategory === category.name} onOpenChange={open => setOpenCategory(open ? category.name : null)}>
                     <PopoverTrigger asChild>
                       <Button
                         variant="ghost"
@@ -47,19 +48,21 @@ const CategoriesTopBar = ({ categories }: CategoriesTopBarProps) => {
                         <ChevronDown className="w-3 h-3" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent align="start" className="w-56 p-0">
+                    <PopoverContent align="start" className="w-64 p-0 max-h-[min(65dvh,var(--radix-popover-content-available-height))] overflow-y-auto">
                       <div className="py-1">
                         <Link
                           href={category.href}
+                          onClick={() => setOpenCategory(null)}
                           className="block px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-100"
                         >
-                          View All {category.name}
+                          {category.submenu.find(item => item.href === category.href)?.name || 'View All ' + category.name}
                         </Link>
                         <div className="border-t border-gray-100 my-1" />
                         {category.submenu.filter(subItem => subItem.href !== category.href).map((subItem) => (
                           <Link
-                            key={subItem.name}
+                            key={subItem.href}
                             href={subItem.href}
+                            onClick={() => setOpenCategory(null)}
                             className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
                           >
                             {subItem.name}
