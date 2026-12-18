@@ -32,7 +32,7 @@ export const cabinetBrands: CabinetBrand[] = [
     { slug: 'sterling', name: 'Sterling', code: 'SG', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Sterling-x.jpg' },
     { slug: 'kingston', name: 'Kingston', code: 'KS', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/KINSGTON-.webp' },
     { slug: 'nova', name: 'Nova', code: 'NV', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/NOVA.webp' },
-    { slug: 'white-stone', name: 'White Stone', code: 'WH', image: 'https://21stcenturycd.com/wp-content/uploads/2026/12/White-Stone-in-Dove-White-color.webp' },
+    { slug: 'white-stone', name: 'White Stone', code: 'WH', image: '/images/cabinets/21st-century/white-stone.webp' },
     { slug: 'vista', name: 'Vista', code: 'VA', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/VISTA.webp' },
     { slug: 'barley', name: 'Barley', code: 'BA', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/Barley.webp' },
     { slug: 'willow', name: 'Willow', code: 'WO', image: 'https://21stcenturycd.com/wp-content/uploads/2026/06/WILLOW-SAMPLE-DOOR-copy.webp' },
