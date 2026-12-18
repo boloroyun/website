@@ -6,6 +6,7 @@ export interface CabinetStyle {
   finish?: string;
   finishes?: string[];
   image?: string;
+  officialUrl?: string;
 }
 export interface CabinetBrand {
   slug: string;
@@ -90,15 +91,15 @@ export const cabinetBrands: CabinetBrand[] = [
     { slug: 'e-series-sage', name: 'Sage', code: 'E3', collection: 'E-Series', image: '/images/cabinets/jk/e-series-sage.webp' },
   ] },
   { slug: 'k2-kitchen', name: 'K2 Kitchen', styles: [] },
-  { slug: 'vita', name: 'Vita Cabinetry', image: '/images/cabinets/vita/emerald-white.jpg', collections: ['Emerald', 'Trillion'], styles: [
+  { slug: 'vita', name: 'Vita Cabinetry', image: '/images/cabinets/vita/emerald-white.jpg', guide: 'https://www.vitacabinetry.com/doors/', collections: ['Emerald', 'Trillion'], styles: [
     { slug: 'emerald-white', name: 'Emerald White', collection: 'Emerald', image: '/images/cabinets/vita/emerald-white.jpg' },
     { slug: 'emerald-dove', name: 'Emerald Dove', collection: 'Emerald', image: '/images/cabinets/vita/emerald-dove.jpg' },
-    { slug: 'emerald-gray', name: 'Emerald Gray', collection: 'Emerald' },
+    { slug: 'emerald-gray', name: 'Emerald Gray', collection: 'Emerald', officialUrl: 'https://www.vitacabinetry.com/doors/emerald-gray/' },
     { slug: 'emerald-blue', name: 'Emerald Blue', collection: 'Emerald', image: '/images/cabinets/vita/emerald-blue.jpg' },
     { slug: 'emerald-stone', name: 'Emerald Stone', collection: 'Emerald', image: '/images/cabinets/vita/emerald-stone.jpg' },
-    { slug: 'emerald-natural', name: 'Emerald Natural', collection: 'Emerald' },
+    { slug: 'emerald-natural', name: 'Emerald Natural', collection: 'Emerald', officialUrl: 'https://www.vitacabinetry.com/doors/emerald-natural/' },
     { slug: 'emerald-pebble', name: 'Emerald Pebble', collection: 'Emerald', image: '/images/cabinets/vita/emerald-pebble.jpg' },
-    { slug: 'trillion-white', name: 'Trillion White', collection: 'Trillion' },
+    { slug: 'trillion-white', name: 'Trillion White', collection: 'Trillion', officialUrl: 'https://www.vitacabinetry.com/doors/trillion-white/' },
     { slug: 'trillion-gray', name: 'Trillion Gray', collection: 'Trillion', image: '/images/cabinets/vita/trillion-gray.jpg' },
   ] },
 ];
