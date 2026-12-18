@@ -77,6 +77,23 @@ const clickByText = async (selector, label) => {
 
 try {
   await page.setViewport({width: 1365, height: 900});
+  await goto('/cabinets/brands/21st-century');
+  await page.waitForSelector('[data-add-century-sku="B09"]');
+  await page.waitForFunction(() => Object.keys(document.querySelector('[data-add-century-sku="B09"]')||{}).some(key=>key.startsWith('__reactProps')));
+  assert.equal(await page.$eval('[data-add-century-sku="B09"]',el=>el.disabled),false,'Add to Cart must not be silently disabled when style is missing');
+  await page.click('[data-add-century-sku="B09"]');
+  await page.waitForSelector('[role="alert"]');
+  assert.match(await page.$eval('[role="alert"]',el=>el.textContent),/select a door style/i);
+  await page.click('#century-door-styles button');
+  await page.waitForFunction(()=>document.querySelector('#century-door-styles [aria-pressed="true"]'));
+  await page.click('[data-add-century-sku="B09"]');
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('B09'));
+  assert.match(await page.$eval('#estimate-cart',el=>el.textContent),/1 cabinets/);
+  await page.click('[data-add-century-sku="B09"]');
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2');
+  await page.click('#estimate-cart button');
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
+  console.log('PASS: 21st Century Add to Cart prompts for style, adds and updates quantities, and removes items');
   await goto('/cabinets/brands');
   await assertSingleHeader(page);
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
