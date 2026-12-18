@@ -94,12 +94,12 @@ export const cabinetBrands: CabinetBrand[] = [
   { slug: 'vita', name: 'Vita Cabinetry', image: '/images/cabinets/vita/emerald-white.jpg', guide: 'https://www.vitacabinetry.com/product/', collections: ['Emerald', 'Trillion'], styles: [
     { slug: 'emerald-white', name: 'Emerald White', collection: 'Emerald', image: '/images/cabinets/vita/emerald-white.jpg' },
     { slug: 'emerald-dove', name: 'Emerald Dove', collection: 'Emerald', image: '/images/cabinets/vita/emerald-dove.jpg' },
-    { slug: 'emerald-gray', name: 'Emerald Gray', collection: 'Emerald', officialUrl: 'https://www.vitacabinetry.com/product-detail/emerald-gray/121/' },
+    { slug: 'emerald-gray', name: 'Emerald Gray', collection: 'Emerald', image: '/images/cabinets/vita/emerald-gray.webp', officialUrl: 'https://www.vitacabinetry.com/product-detail/emerald-gray/121/' },
     { slug: 'emerald-blue', name: 'Emerald Blue', collection: 'Emerald', image: '/images/cabinets/vita/emerald-blue.jpg' },
     { slug: 'emerald-stone', name: 'Emerald Stone', collection: 'Emerald', image: '/images/cabinets/vita/emerald-stone.jpg' },
-    { slug: 'emerald-natural', name: 'Emerald Natural', collection: 'Emerald', officialUrl: 'https://www.vitacabinetry.com/product-detail/emerald-natural-door-style/350/' },
+    { slug: 'emerald-natural', name: 'Emerald Natural', collection: 'Emerald', image: '/images/cabinets/vita/emerald-natural.webp', officialUrl: 'https://www.vitacabinetry.com/product-detail/emerald-natural-door-style/350/' },
     { slug: 'emerald-pebble', name: 'Emerald Pebble', collection: 'Emerald', image: '/images/cabinets/vita/emerald-pebble.jpg' },
-    { slug: 'trillion-white', name: 'Trillion White', collection: 'Trillion', officialUrl: 'https://www.vitacabinetry.com/trillion-white/' },
+    { slug: 'trillion-white', name: 'Trillion White', collection: 'Trillion', image: '/images/cabinets/vita/trillion-white.webp', officialUrl: 'https://www.vitacabinetry.com/trillion-white/' },
     { slug: 'trillion-gray', name: 'Trillion Gray', collection: 'Trillion', image: '/images/cabinets/vita/trillion-gray.jpg' },
   ] },
 ];
