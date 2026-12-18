@@ -2,6 +2,7 @@ import { getAllProducts } from '@/actions/products.actions';
 import { notFound, redirect } from 'next/navigation';
 import ProductCard from '@/components/home/ProductCard';
 import Image from 'next/image';
+import { countertopMaterial, countertopMaterialHref } from '@/lib/stone-materials';
 
 // Force dynamic rendering to prevent build-time Prisma execution
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,7 @@ export default async function SubCategoryPage({
 }: SubCategoryPageProps) {
   const { slug, subcategory } = params;
   if (slug.toLowerCase() === 'cabinets') redirect('/cabinets/brands');
+  if (slug.toLowerCase() === 'countertops' && countertopMaterial(subcategory)) redirect(countertopMaterialHref(subcategory));
 
   try {
     // Lazy Prisma initialization

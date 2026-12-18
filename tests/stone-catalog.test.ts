@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stonePhotoSources } from '../lib/stone-catalog';
 import { withStoneMenu, STONE_CATALOG_HREF } from '../lib/cabinet-navigation';
+import { countertopMaterial, countertopMaterialHref } from '../lib/stone-materials';
+import manifest from '../data/stone-supplier-catalog.json';
 
 test('expanded stone catalog has 1,499 unique quote-only entries and all materials are populated', () => {
   assert.equal(stoneCatalog.length, 1499);
   assert.equal(new Set(stoneCatalog.map(stoneCatalogKey)).size, 1499);
   assert.equal(stoneMaterials.length, 18);
+  assert.deepEqual(stoneMaterials, manifest.categories);
   assert.equal(new Set(stoneCatalog.map(row => row.material)).size, 18);
   assert(stoneCatalog.every(row => !('price' in row) && !('cost' in row) && row.location && row.source.startsWith('https://')));
 });
@@ -24,15 +27,30 @@ test('filtering and quote link retain the exact supplier variant without inventi
   assert.equal(filterStoneCatalog('xyzznonexisting','','').length,0);
 });
 
-test('countertop menu is added if missing, preserves existing destinations and is idempotent', () => {
-  const base = [{name:'COUNTERTOPS',href:'/category/countertops',submenu:[{name:'Granite',href:'/category/countertops/granite'}]}];
+test('countertop menu opens the complete catalog and all 18 canonical material collections', () => {
+  const base = [{name:'COUNTERTOPS',href:'/category/countertops',submenu:[{name:'Granite',href:'/category/countertops/granite'},{name:'Custom Legacy',href:'/category/countertops/custom-legacy'}]}];
   const menu = withStoneMenu(base);
   assert.equal(menu[0].name, 'COUNTERTOPS');
-  assert.equal(menu[0].submenu?.[1].name, 'Countertop Catalog');
+  assert.equal(menu[0].href, STONE_CATALOG_HREF);
+  assert.equal(menu[0].submenu?.[0].name, 'View All Countertops');
+  assert.equal(menu[0].submenu?.[0].href, STONE_CATALOG_HREF);
+  assert.deepEqual(menu[0].submenu?.slice(1,19).map(x=>x.name), stoneMaterials);
+  assert.deepEqual(menu[0].submenu?.slice(1,19).map(x=>x.href), stoneMaterials.map(countertopMaterialHref));
+  assert.equal(menu[0].submenu?.length, 20);
+  assert.equal(menu[0].submenu?.[19].href, '/category/countertops/custom-legacy');
   assert.equal(withStoneMenu([{name:'Countertops & Stones',href:'/category/countertops'}])[0].name,'COUNTERTOPS');
-  assert.deepEqual(menu[0].submenu?.map(x=>x.href), ['/category/countertops', STONE_CATALOG_HREF, '/category/countertops/granite']);
   assert.deepEqual(withStoneMenu(menu), menu);
-  assert.equal(withStoneMenu([])[0].href, '/category/countertops');
+  assert.equal(withStoneMenu([])[0].href, STONE_CATALOG_HREF);
+  assert.equal(withStoneMenu([])[0].submenu?.length,19);
+  assert.equal(countertopMaterial('semi-precious-stone'), 'Semi-Precious Stone');
+  assert.equal(countertopMaterial('unknown'), '');
+  assert.equal(countertopMaterialHref('unknown'), STONE_CATALOG_HREF);
+  for (const material of stoneMaterials) {
+    const url = new URL(countertopMaterialHref(material), 'https://isolated.test');
+    assert.equal(url.searchParams.get('material'), material);
+    const rows = filterStoneCatalog('', '', material);
+    assert(rows.length > 0 && rows.every(item => item.material === material));
+  }
 });
 
 
