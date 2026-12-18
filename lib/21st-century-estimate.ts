@@ -28,7 +28,7 @@ export function validateEstimate(data:unknown): EstimatePayload {
     if(!v||typeof v!=='object'||Array.isArray(v)) throw new Error('Invalid item');
     const item=v as Record<string,unknown>;
     if(typeof item.sku!=='string'||!centurySkuSet.has(item.sku))throw new Error('Invalid cabinet code');
-    if(!Number.isInteger(item.quantity)||Number(item.quantity)<1||Number(item.quantity)>99) throw new Error('Quantity must be from 1 to 99');
+    if(typeof item.quantity!=='number'||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99) throw new Error('Quantity must be from 1 to 99');
     if(seen.has(item.sku)) throw new Error('Duplicate cabinet code');
     seen.add(item.sku);
     return {sku:item.sku, quantity:Number(item.quantity)};
