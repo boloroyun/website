@@ -1,0 +1,56 @@
+import {centurySkuSet,centuryItems} from '@/lib/21st-century-catalog';
+import {cabinetBrands} from '@/lib/cabinet-brands';
+
+export type EstimateLine = {sku:string; quantity:number};
+export type EstimatePayload = {
+  styleSlug:string; items: EstimateLine[];
+  name:string; email:string; phone?:string; zipCode?:string; notes?:string;
+  website?:string;
+};
+export const centuryBrand=cabinetBrands.find(b=>b.slug==='21st-century');
+export const maxItems=60;
+export function validateEstimate(data:unknown): EstimatePayload {
+  if(!data || typeof data!=='object' || Array.isArray(data)) throw new Error('Invalid request');
+  const o=data as Record<string,unknown>;
+  const text=(key:string,max:number)=> {
+    if(o[key] === undefined || o[key] === null) return '';
+    if(typeof o[key]!=='string' || o[key].length>max) throw new Error('Invalid '+key);
+    return o[key].trim();
+  };
+  const styleSlug=text('styleSlug',60);
+  if(!centuryBrand?.styles.some(s=>s.slug===styleSlug)) throw new Error('Select a valid door style');
+  const name=text('name',100), email=text('email',254), phone=text('phone',40), zipCode=text('zipCode',20), notes=text('notes',2000), website=text('website',200);
+  if(name.length<2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter your name and valid email');
+  if(website) throw new Error('Invalid request');
+  if(!Array.isArray(o.items)||o.items.length<1||o.items.length>max) throw new Error('Add between 1 and 60 cabinet items');
+  const seen=new Set<string>();
+  const items=o.items.map((v)=>{
+    if(!v||typeof v!=='object'||Array.isArray(v)) throw new Error('Invalid item');
+    const item=v as Record<string,unknown>;
+    if(typeof item.sku!=='string'||!centurySkuSet.has(item.sku))throw new Error('Invalid cabinet code');
+    if(!Number.isInteger(item.quantity)||Number(item.quantity)<1||Number(item.quantity)>99) throw new Error('Quantity must be from 1 to 99');
+    if(seen.has(item.sku)) throw new Error('Duplicate cabinet code');
+    seen.add(item.sku);
+    return {sku:item.sku, quantity:Number(item.quantity)};
+  });
+  return {styleSlug,items,name,email,phone,zipCode,notes};
+}
+export function formatEstimate(payload:EstimatePayload) {
+  const style=centuryBrand?.styles.find(s=>s.slug===payload.styleSlug);
+  const lines=payload.items.map((line,i)=>{
+    const product=centuryItems.find(p=>p.sku===line.sku);
+    return (i+1)+'. '+line.sku+' x '+line.quantity+' — '+(product?.label||'Cabinet')+' ('+(product?.category||'')+')';
+  }).join('\n');
+  return [
+    'New 21st Century Cabinetry estimate request',
+    'Preferred door style: '+(style?.name||'Unknown')+' ('+(style?.code||'')+')',
+    'Customer: '+payload.name,
+    'Email: '+payload.email,
+    'Phone: '+(payload.phone||'Not provided'),
+    'ZIP: '+(payload.zipCode||'Not provided'),
+    '', 'Selected cabinets:',lines,'',
+    'Additional notes: '+(payload.notes||'None'),
+    '', 'Verify cabinet size, style compatibility and availability before estimating.',
+    'No public pricing supplied.'
+  ].join('\n');
+}
