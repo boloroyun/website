@@ -27,6 +27,9 @@ test('filtering and quote link retain the exact supplier variant without inventi
 test('countertop menu is added if missing, preserves existing destinations and is idempotent', () => {
   const base = [{name:'COUNTERTOPS',href:'/category/countertops',submenu:[{name:'Granite',href:'/category/countertops/granite'}]}];
   const menu = withStoneMenu(base);
+  assert.equal(menu[0].name, 'COUNTERTOPS');
+  assert.equal(menu[0].submenu?.[1].name, 'Countertop Catalog');
+  assert.equal(withStoneMenu([{name:'Countertops & Stones',href:'/category/countertops'}])[0].name,'COUNTERTOPS');
   assert.deepEqual(menu[0].submenu?.map(x=>x.href), ['/category/countertops', STONE_CATALOG_HREF, '/category/countertops/granite']);
   assert.deepEqual(withStoneMenu(menu), menu);
   assert.equal(withStoneMenu([])[0].href, '/category/countertops');

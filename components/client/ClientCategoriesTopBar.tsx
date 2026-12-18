@@ -11,7 +11,6 @@ interface NavItem {
 
 export function ClientCategoriesTopBar() {
   const [categories, setCategories] = useState([] as NavItem[]);
-  const [loading, setLoading] = useState(true as boolean);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -33,17 +32,11 @@ export function ClientCategoriesTopBar() {
         setCategories(filteredCategories);
       } catch (error) {
         console.error('Error fetching categories:', error);
-      } finally {
-        setLoading(false);
       }
     };
 
     fetchCategories();
   }, []);
-
-  if (loading) {
-    return <div className="h-10 bg-gray-50 animate-pulse"></div>;
-  }
 
   return <CategoriesTopBar categories={categories} />;
 }

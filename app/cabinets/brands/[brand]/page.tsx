@@ -2,13 +2,12 @@ import CenturyProductBrowser from '@/components/CenturyProductBrowser';
 import CabinetPhoto from '@/components/CabinetPhoto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import Navbar from '@/components/Navbar';
 import { cabinetBrands, cabinetQuoteHref } from '@/lib/cabinet-brands';
 export default function CabinetBrandPage({ params }: { params: { brand: string } }) {
   const brand = cabinetBrands.find(b => b.slug === params.brand);
   if (!brand) notFound();
   const button = 'inline-block bg-blue-600 hover:bg-blue-700 text-white rounded-md px-5 py-3 font-medium focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2';
-  return <><Navbar /><main className="min-h-screen bg-gray-50"><div className="max-w-7xl mx-auto px-4 py-12">
+  return <main className="min-h-screen bg-gray-50"><div className="max-w-7xl mx-auto px-4 py-12">
     <Link href="/cabinets/brands" className="text-blue-700 underline">All cabinet brands</Link>
     <h1 className="text-4xl font-bold mt-4 mb-6">{brand.name}</h1>
     {brand.image && <div className="max-w-3xl bg-white rounded-lg overflow-hidden mb-6 border"><div className="w-full h-64 sm:h-80"><CabinetPhoto src={brand.image} alt={brand.name + ' cabinet example'} width={900} height={500} className="w-full h-full object-contain" /></div><p className="px-4 py-2 text-xs text-gray-500">Manufacturer product imagery. Styles, finishes, and availability vary.</p></div>}
@@ -35,5 +34,5 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
         </form> : <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>}
       </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>}
     {brand.slug === '21st-century' && <CenturyProductBrowser />}
-    </div></main></>;
+    </div></main>;
 }

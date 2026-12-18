@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { cabinetMenu, STONE_CATALOG_HREF } from '@/lib/cabinet-navigation';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import Image from 'next/image';
 import MobileNavMenu from './MobileNavMenu';
 import UserNavSection from './UserNavSection';
@@ -100,7 +98,7 @@ const NavbarClient = () => {
       )}
 
       {/* Header container */}
-      <div className="bg-white shadow-sm">
+      <div data-site-navbar className="bg-white shadow-sm">
         {/* Top contact bar */}
         <div className={`bg-gradient-to-r from-gray-900 to-gray-800 text-white transition-all duration-300 ${
           scrolled ? 'py-1 px-4' : 'py-2 px-4'
@@ -245,41 +243,6 @@ const NavbarClient = () => {
               </div>
             </div>
 
-            <div className="hidden lg:flex justify-center mt-2 gap-2">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <button className="px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">Cabinets ▾</button>
-                </PopoverTrigger>
-                <PopoverContent align="start" className="w-64 p-1">
-                  {cabinetMenu(navItems.find(i => i.href === '/category/cabinets')?.href || '/category/cabinets', navItems.find(i => i.href === '/category/cabinets')?.submenu).map(item => (
-                    <Link key={item.href} href={item.href} className="block px-4 py-2 text-sm rounded hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">{item.name}</Link>
-                  ))}
-                </PopoverContent>
-              </Popover>
-              <Link href={STONE_CATALOG_HREF} className="px-4 py-2 text-sm font-medium rounded-md hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500">Countertops &amp; Stones</Link>
-            </div>
-            {/* Desktop Navigation Menu - Hidden as requested */}
-            {/* <div
-            className={`hidden lg:flex justify-center mt-2 transition-all duration-300 ${
-              scrolled ? 'opacity-0 h-0 overflow-hidden' : 'opacity-100'
-            }`}
-          >
-            <div className="flex space-x-1">
-              {navItems.map((item, index) => (
-                <Link
-                  key={index}
-                  href={item.href}
-                  className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-                    pathname === item.href
-                      ? 'text-blue-600 bg-blue-50'
-                      : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
-                  }`}
-                >
-                  {item.name}
-                </Link>
-              ))}
-            </div>
-          </div> */}
           </div>
         </nav>
       </div>

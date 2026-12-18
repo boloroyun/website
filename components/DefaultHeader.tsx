@@ -7,10 +7,10 @@ import TopBarWrapperClient from './TopBarWrapperClient';
 
 const DefaultHeader = () => {
   return (
-    <div className="sticky top-0 z-50 bg-white">
+    <header data-site-header className="sticky top-0 z-50 bg-white">
       <TopBarWrapperClient />
       <Navbar />
-    </div>
+    </header>
   );
 };
 

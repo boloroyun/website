@@ -10,6 +10,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import SearchModal from './SearchModal';
+import { withCabinetMenu, withStoneMenu } from '@/lib/cabinet-navigation';
 
 interface NavItem {
   name: string;
@@ -22,16 +23,16 @@ interface CategoriesTopBarProps {
   categories: NavItem[];
 }
 
-const CategoriesTopBar= ({ categories }) => {
+const CategoriesTopBar = ({ categories }: CategoriesTopBarProps) => {
   const [searchOpen, setSearchOpen] = useState(false);
 
   return (
-    <div className="bg-gray-50 border-b border-gray-200">
+    <div data-site-category-nav className="bg-gray-50 border-b border-gray-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between py-2">
           {/* Categories Navigation */}
           <div className="flex items-center space-x-6 flex-1 overflow-x-auto">
-            {categories.map((category) => (
+            {withStoneMenu(withCabinetMenu(categories)).map((category) => (
               <div key={category.name} className="relative group flex-shrink-0">
                 {category.hasSubmenu && category.submenu ? (
                   <Popover>
@@ -39,6 +40,7 @@ const CategoriesTopBar= ({ categories }) => {
                       <Button
                         variant="ghost"
                         size="sm"
+                        data-site-category={category.name}
                         className="text-xs font-medium text-gray-600 hover:text-black transition-colors duration-200 flex items-center gap-1 whitespace-nowrap"
                       >
                         {category.name}
