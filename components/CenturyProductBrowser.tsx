@@ -136,7 +136,14 @@ export default function CenturyProductBrowser(){
             <button type="button" onClick={()=>{setCart(v=>v.filter(x=>x.sku!==line.sku));setSent(false)}} className="text-red-700 underline text-sm">Remove</button>
           </div>;
         })}
-        <p className="text-sm text-gray-600">Selected style: <strong>{selected?.name||'None'}</strong>. All prices are provided in your personalized estimate.</p>
+        <div className="flex items-center gap-4 rounded-lg border bg-gray-50 p-3" data-cart-style-preview>
+          {selected?.image && <img src={selected.image} alt={selected.name+' cabinet door sample'} width={112} height={112} loading="lazy" className="h-24 w-24 sm:h-28 sm:w-28 flex-none rounded-md bg-white object-contain" data-cart-style-photo />}
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Selected cabinet door style</p>
+            <p className="text-lg font-semibold text-gray-900" data-cart-style-name>{selected?.name||'None'}{selected?.code?' ('+selected.code+')':''}</p>
+            <p className="mt-1 text-sm text-gray-600">The photo shows your chosen door finish. Cabinet sizes and quantities are listed above. Prices will be provided in your personalized estimate.</p>
+          </div>
+        </div>
       </div>}
     </div>
     <form onSubmit={submit} className="bg-white border rounded-xl p-5 space-y-4">
