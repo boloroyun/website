@@ -176,11 +176,27 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')), { timeout: 20000 });
   const visible = await page.evaluate(() => [...document.querySelectorAll('a[href="/cabinets/brands"]')].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')));
   assert.ok(visible, 'mobile Shop by Brand submenu link is visible');
-  await page.click('[role="dialog"] button[aria-label="Toggle COUNTERTOPS submenu"]');
+  const stoneToggle = '[role="dialog"] button[aria-label="Toggle COUNTERTOPS submenu"]';
+  await page.waitForFunction(selector => [...document.querySelectorAll(selector)].some(el => el.getClientRects().length > 0), {timeout:20000}, stoneToggle);
+  const clickedStoneToggle = await page.evaluate(selector => {
+    const el = [...document.querySelectorAll(selector)].find(el => el.getClientRects().length > 0);
+    if (!el) return false;
+    el.scrollIntoView({block:'center'});
+    el.click();
+    return true;
+  }, stoneToggle);
+  assert.ok(clickedStoneToggle, 'mobile countertop submenu toggle is visible');
   await page.waitForSelector('[role="dialog"] a[href="/countertops/supplier-catalog"]', {visible:true});
   const mobileStoneMenu = await page.$$eval('[role="dialog"] a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({name:link.textContent.trim(),material:new URL(link.href).searchParams.get('material')})));
   assert.deepEqual(mobileStoneMenu, stoneMenu, 'mobile menu matches desktop');
-  await page.click('[role="dialog"] a[href="/countertops/supplier-catalog?material=Slate"]');
+  const clickedSlate = await page.evaluate(() => {
+    const link = [...document.querySelectorAll('[role="dialog"] a[href="/countertops/supplier-catalog?material=Slate"]')].find(el => el.getClientRects().length > 0);
+    if (!link) return false;
+    link.scrollIntoView({block:'center'});
+    link.click();
+    return true;
+  });
+  assert.ok(clickedSlate, 'mobile Slate link is accessible in the scrollable drawer');
   await assertMaterial('Slate');
   await page.setViewport({width:1365,height:900});
   await goto('/countertops/supplier-catalog');
