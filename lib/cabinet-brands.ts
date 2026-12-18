@@ -19,24 +19,24 @@ export interface CabinetBrand {
 // Style-image URLs reference manufacturer or dealer-managed assets; no dealer pricing or catalog PDFs are exposed.
 // Images are intentionally omitted when an exact style or collection could not be verified.
 export const cabinetBrands: CabinetBrand[] = [
-  { slug: '21st-century', name: '21st Century Cabinetry', styles: [
-    { slug: 'avalon', name: 'Avalon', code: 'AL' },
-    { slug: 'wild-wood', name: 'Wild Wood', code: 'WW' },
-    { slug: 'aspen', name: 'Aspen', code: 'AN' },
-    { slug: 'sedona', name: 'Sedona', code: 'SE' },
-    { slug: 'gray-stone', name: 'Gray Stone', code: 'GR' },
-    { slug: 'dove-white-shaker', name: 'Dove White Shaker', code: 'DS' },
-    { slug: 'charlton', name: 'Charlton', code: 'CT' },
-    { slug: 'perla', name: 'Perla', code: 'PE' },
-    { slug: 'glacier', name: 'Glacier', code: 'GL' },
-    { slug: 'sterling', name: 'Sterling', code: 'SG' },
-    { slug: 'kingston', name: 'Kingston', code: 'KS' },
-    { slug: 'nova', name: 'Nova', code: 'NV' },
-    { slug: 'white-stone', name: 'White Stone', code: 'WH' },
-    { slug: 'vista', name: 'Vista', code: 'VA' },
-    { slug: 'barley', name: 'Barley', code: 'BA' },
-    { slug: 'willow', name: 'Willow', code: 'WO' },
-    { slug: 'sierra', name: 'Sierra', code: 'SA' },
+  { slug: '21st-century', name: '21st Century Cabinetry', image: 'https://21stcenturycd.com/wp-content/uploads/2025/03/Aspen-door.webp', styles: [
+    { slug: 'avalon', name: 'Avalon', code: 'AL', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Avalon-x.jpg' },
+    { slug: 'wild-wood', name: 'Wild Wood', code: 'WW', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Wildwood-1.jpg' },
+    { slug: 'aspen', name: 'Aspen', code: 'AN', image: 'https://21stcenturycd.com/wp-content/uploads/2025/03/Aspen-door.webp' },
+    { slug: 'sedona', name: 'Sedona', code: 'SE', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Sedona-x.jpg' },
+    { slug: 'gray-stone', name: 'Gray Stone', code: 'GR', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/gray-stone.webp' },
+    { slug: 'dove-white-shaker', name: 'Dove White Shaker', code: 'DS', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Dover-White-Shaker-x.jpg' },
+    { slug: 'charlton', name: 'Charlton', code: 'CT', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Charlton-x2.jpg' },
+    { slug: 'perla', name: 'Perla', code: 'PE', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Perla-x2.jpg' },
+    { slug: 'glacier', name: 'Glacier', code: 'GL', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Glacier-x.jpg' },
+    { slug: 'sterling', name: 'Sterling', code: 'SG', image: 'https://21stcenturycd.com/wp-content/uploads/2021/01/Sterling-x.jpg' },
+    { slug: 'kingston', name: 'Kingston', code: 'KS', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/KINSGTON-.webp' },
+    { slug: 'nova', name: 'Nova', code: 'NV', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/NOVA.webp' },
+    { slug: 'white-stone', name: 'White Stone', code: 'WH', image: 'https://21stcenturycd.com/wp-content/uploads/2026/12/White-Stone-in-Dove-White-color.webp' },
+    { slug: 'vista', name: 'Vista', code: 'VA', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/VISTA.webp' },
+    { slug: 'barley', name: 'Barley', code: 'BA', image: 'https://21stcenturycd.com/wp-content/uploads/2025/02/Barley.webp' },
+    { slug: 'willow', name: 'Willow', code: 'WO', image: 'https://21stcenturycd.com/wp-content/uploads/2026/06/WILLOW-SAMPLE-DOOR-copy.webp' },
+    { slug: 'sierra', name: 'Sierra', code: 'SA', image: 'https://21stcenturycd.com/wp-content/uploads/2025/09/Sierra-2-1.webp' },
   ] },
   // Catalog-sourced Adornus collections; confirm current local availability before quoting.
   { slug: 'adornus', name: 'Adornus Cabinetry', image: '/images/cabinets/adornus/essential-series-fresno.webp', collections: ['Alusso Series', 'Designer Series', 'Essential Series', 'Metropolitan Series'], styles: [
