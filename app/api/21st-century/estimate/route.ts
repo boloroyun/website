@@ -20,10 +20,10 @@ function mailConfig(){
     if(!Number.isInteger(port)||port<1||port>65535)return null;
     return {host:process.env.EMAIL_HOST,port,secure:process.env.EMAIL_SECURE==='true'||port===465,user:process.env.EMAIL_USER,pass:process.env.EMAIL_PASSWORD,from:process.env.EMAIL_FROM};
   }
-  if(process.env.SMTP_HOST&&process.env.SMTP_PORT&&process.env.SMTP_USER&&process.env.SMTP_PASS&&process.env.EMAIL_FROM){
+  if(process.env.SMTP_HOST&&process.env.SMTP_PORT&&process.env.SMTP_USER&&process.env.SMTP_PASS&&(process.env.SMTP_FROM||process.env.EMAIL_FROM)){
     const port=Number(process.env.SMTP_PORT);
     if(!Number.isInteger(port)||port<1||port>65535)return null;
-    return {host:process.env.SMTP_HOST,port,secure:port===465,user:process.env.SMTP_USER,pass:process.env.SMTP_PASS,from:process.env.EMAIL_FROM};
+    return {host:process.env.SMTP_HOST,port,secure:port===465,user:process.env.SMTP_USER,pass:process.env.SMTP_PASS,from:process.env.SMTP_FROM||process.env.EMAIL_FROM!};
   }
   return null;
 }
