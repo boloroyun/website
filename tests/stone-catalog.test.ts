@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stonePhotoSources } from '../lib/stone-catalog';
+import { filterStoneCatalog, groupStoneCatalogByMaterial, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stonePhotoSources } from '../lib/stone-catalog';
 import { withStoneMenu, STONE_CATALOG_HREF } from '../lib/cabinet-navigation';
 import { countertopMaterial, countertopMaterialHref } from '../lib/stone-materials';
 import manifest from '../data/stone-supplier-catalog.json';
@@ -107,4 +107,21 @@ test('supplier image variants preserve exact matched assets and retain the thumb
       assert(candidates.every(candidate => new URL(candidate).origin === new URL(item.image!).origin));
     }
   }
+});
+
+
+test('all 1,499 slabs belong to exactly one material subcategory in canonical menu order', () => {
+  const groups = groupStoneCatalogByMaterial(stoneCatalog);
+  assert.deepEqual(groups.map(group => group.material), stoneMaterials);
+  assert.equal(groups.reduce((sum, group) => sum + group.items.length, 0), 1499);
+  assert.equal(new Set(groups.flatMap(group => group.items.map(stoneCatalogKey))).size, 1499);
+  for (const group of groups) {
+    assert(group.items.every(item => item.material === group.material));
+    assert.deepEqual(group.items, filterStoneCatalog('', '', group.material));
+  }
+  const filtered = filterStoneCatalog('calacatta', 'Cosmos Surfaces', '');
+  const filteredGroups = groupStoneCatalogByMaterial(filtered);
+  assert.equal(filteredGroups.reduce((sum, group) => sum + group.items.length, 0), filtered.length);
+  assert(filteredGroups.every(group => group.items.every(item => item.supplier === 'Cosmos Surfaces' && item.material === group.material)));
+  assert.deepEqual(groupStoneCatalogByMaterial([]), []);
 });
