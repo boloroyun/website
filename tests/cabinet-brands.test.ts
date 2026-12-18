@@ -173,3 +173,14 @@ test('All eight approved J&K VA cabinet door photos map to their own local asset
    assert.ok(!('price' in style) && !('cost' in style));
  }
 });
+
+
+test('VITA catalog provides exact photos for every listed door style without prices', () => {
+  const vita = cabinetBrands.find(brand => brand.slug === 'vita');
+  assert.ok(vita, 'VITA manufacturer must exist');
+  assert.equal(vita.styles.length, 9);
+  for (const style of vita.styles) {
+    assert.ok(style.image?.startsWith('/images/cabinets/vita/'), style.name + ' must have a local manufacturer-approved photo');
+  }
+  assert.equal(JSON.stringify(vita).includes('price'), false);
+});
