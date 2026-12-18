@@ -18,6 +18,7 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{brand.styles.map(style => <article key={style.slug} className="bg-white p-6 rounded-lg shadow">
         <div className="h-64 mb-4 bg-gray-100 rounded-md flex items-center justify-center overflow-hidden"><CabinetPhoto src={style.image} alt={brand.name + ' ' + style.name + ' cabinet door'} width={400} height={400} className="w-full h-full object-contain" fallback="Door photo pending verification" /></div>
         <h3 className="text-xl font-semibold">{style.name}</h3>
+        {style.officialUrl && !style.image && <a href={style.officialUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-blue-700 underline">View official VITA door photo</a>}
         {style.code && <p className="text-sm text-gray-600 mt-1">Style code: {style.code}</p>}
         {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}
         {!!style.finishes?.length ? <form action="/quote" method="get" className="mt-4">
