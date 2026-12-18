@@ -6,9 +6,10 @@ import { useSearchParams } from 'next/navigation';
 import { countertopMaterial, STONE_CATALOG_HREF } from '@/lib/stone-materials';
 import { MoreVertical } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stoneSuppliers, stonePhotoSources, type StonePhotoView, type StoneCatalogItem } from '@/lib/stone-catalog';
+import { filterStoneCatalog, groupStoneCatalogByMaterial, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stoneSuppliers, stonePhotoSources, type StonePhotoView, type StoneCatalogItem } from '@/lib/stone-catalog';
 
 const PAGE_SIZE = 24;
+const MATERIAL_PREVIEW_SIZE = 4;
 
 function SupplierStonePhoto({ item, view = 'card' }: { item: StoneCatalogItem; view?: StonePhotoView }) {
   const sources = stonePhotoSources(item, view);
@@ -124,6 +125,16 @@ export default function StoneSupplierCatalog() {
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
   const visibleItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const materialGroups = useMemo(() => groupStoneCatalogByMaterial(filtered), [filtered]);
+  const grouped = !material;
+  // Preserve a shopper's search and supplier choices when opening a category.
+  function collectionHref(value: string) {
+    const params = new URLSearchParams();
+    params.set('material', value);
+    if (query) params.set('q', query);
+    if (supplier) params.set('supplier', supplier);
+    return STONE_CATALOG_HREF + '?' + params.toString();
+  }
 
   const field = 'w-full rounded-md bg-white border border-gray-300 px-3 py-3 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-blue-600';
   const clearFilters = () => window.history.pushState(null, '', STONE_CATALOG_HREF);
@@ -158,14 +169,35 @@ export default function StoneSupplierCatalog() {
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <p aria-live="polite" className="text-sm font-medium text-gray-600">
-          {filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length.toLocaleString('en-US')} listings
+          {grouped
+            ? `${filtered.length.toLocaleString('en-US')} listings across ${materialGroups.length} ${materialGroups.length === 1 ? 'subcategory' : 'subcategories'}`
+            : `${filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–${Math.min(currentPage * PAGE_SIZE, filtered.length)} of ${filtered.length.toLocaleString('en-US')} listings`}
         </p>
         {(query || supplier || material) && <button type="button" onClick={clearFilters} className="text-sm text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-600">Clear filters</button>}
       </div>
-      {visibleItems.length > 0 ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
-          {visibleItems.map(item => <StoneCatalogCard key={stoneCatalogKey(item)} item={item} />)}
-        </div>
+      {filtered.length > 0 ? (
+        grouped ? (
+          <div className="space-y-10" data-stone-material-groups>
+            {materialGroups.map(group => (
+              <section key={group.material} data-stone-subcategory={group.material} aria-label={group.material + ' countertops'} className="border-t border-gray-200 pt-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 mb-4">
+                  <div className="min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-gray-900">{group.material}</h2>
+                    <p className="mt-1 text-sm text-gray-600">{group.items.length.toLocaleString('en-US')} {group.items.length === 1 ? 'listing' : 'listings'}</p>
+                  </div>
+                  <Link href={collectionHref(group.material)} prefetch={false} data-stone-subcategory-link className="text-sm font-medium text-blue-700 hover:underline focus-visible:ring-2 focus-visible:ring-blue-600">View all {group.material}</Link>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                  {group.items.slice(0, MATERIAL_PREVIEW_SIZE).map(item => <StoneCatalogCard key={stoneCatalogKey(item)} item={item} />)}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+            {visibleItems.map(item => <StoneCatalogCard key={stoneCatalogKey(item)} item={item} />)}
+          </div>
+        )
       ) : (
         <div className="rounded-lg border bg-white text-center py-12 px-5">
           <h2 className="font-semibold text-lg text-gray-900">No matching stones</h2>
@@ -173,7 +205,7 @@ export default function StoneSupplierCatalog() {
           <button type="button" onClick={clearFilters} className="mt-4 underline text-blue-700">Reset filters</button>
         </div>
       )}
-      {pageCount > 1 && <nav aria-label="Catalog pages" className="flex items-center justify-center gap-4 mt-8">
+      {!grouped && pageCount > 1 && <nav aria-label="Catalog pages" className="flex items-center justify-center gap-4 mt-8">
         <button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-600">Previous</button>
         <span aria-live="polite" className="text-sm text-gray-600">Page {currentPage} of {pageCount}</span>
         <button type="button" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-600">Next</button>
