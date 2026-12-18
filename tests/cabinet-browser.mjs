@@ -170,9 +170,8 @@ try {
   });
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]', {hidden:true});
-  await page.click('#stone-search');
-  await page.keyboard.press('Control+A');
-  await page.keyboard.press('Backspace');
+  await clickByText('button', 'Clear filters');
+  await page.waitForFunction(() => document.querySelector('#stone-search')?.value === '');
   await page.select('#stone-supplier', 'Cosmos Surfaces');
   await page.waitForFunction(() => [...document.querySelectorAll('main article')].length > 0 &&
     [...document.querySelectorAll('main article')].every(art => art.querySelector('button')?.getAttribute('aria-label')?.includes('Cosmos Surfaces')));
