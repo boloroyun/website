@@ -12,6 +12,7 @@ export type StoneCatalogItem = {
   image?: string;
 };
 
+import { countertopMaterials } from './stone-materials';
 export { countertopMaterials as stoneMaterials } from './stone-materials';
 export const stoneSuppliers = Array.from(new Set(manifest.groups.map(group => group.supplier))).sort();
 const photoIndex = new Map<string, string>();
@@ -41,6 +42,20 @@ export function filterStoneCatalog(query: string, supplier: string, material: st
     if (material && item.material !== material) return false;
     const text = normalized([item.name, item.brand, item.material, item.supplier, item.location].join(' '));
     return terms.every(term => text.includes(term));
+  });
+}
+
+/** Keep every supplier listing in exactly its verified material subcategory, in menu order. */
+export function groupStoneCatalogByMaterial(items: StoneCatalogItem[]) {
+  const groups = new Map<string, StoneCatalogItem[]>();
+  for (const item of items) {
+    const group = groups.get(item.material) ?? [];
+    group.push(item);
+    groups.set(item.material, group);
+  }
+  return countertopMaterials.flatMap(material => {
+    const matching = groups.get(material);
+    return matching?.length ? [{ material, items: matching }] : [];
   });
 }
 
