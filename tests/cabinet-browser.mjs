@@ -4,6 +4,23 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
 
 const host = 'http://127.0.0.1:3100';
+const assertUniformStoneCards = async page => {
+  const tiles = await page.$eval('[data-stone-card]', cards => cards.map(card => {
+    const rect = card.getBoundingClientRect();
+    const name = card.querySelector('[data-stone-name]');
+    const photo = card.querySelector('img');
+    return {
+      width: rect.width, height: rect.height,
+      singleLine: getComputedStyle(name).whiteSpace === 'nowrap',
+      photoFill: !photo || (getComputedStyle(photo).objectFit === 'cover' &&
+        Math.abs(photo.getBoundingClientRect().width - (rect.width - 2)) <= 2),
+      hiddenDetails: !card.innerText.includes('Supplier location') && !card.innerText.includes('Request a Quote')
+    };
+  }));
+  assert.ok(tiles.length > 1, 'multiple stone cards');
+  assert.ok(tiles.every(tile => Math.abs(tile.width - tiles[0].width) <= 2 && Math.abs(tile.height - tiles[0].height) <= 2), 'stone cards are uniform');
+  assert.ok(tiles.every(tile => tile.singleLine && tile.photoFill && tile.hiddenDetails), 'full-bleed tile photos and one-line details');
+};
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
 const captured = [];
@@ -106,24 +123,34 @@ try {
     const el = document.querySelector('#stone-search');
     return el && Object.keys(el).some(key => key.startsWith('__reactProps'));
   });
+  await assertUniformStoneCards(page);
+  await page.click('[data-stone-card] button');
+  await page.waitForSelector('[role="dialog"]', {visible:true});
+  assert.ok(await page.$eval('[role="dialog"]', el => el.innerText.includes('Supplier location') && el.innerText.includes('Request a Quote') && el.querySelector('img') && getComputedStyle(el.querySelector('img')).objectFit === 'contain'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.select('#stone-supplier', 'Cosmos Surfaces');
   await page.waitForFunction(() => [...document.querySelectorAll('main article')].length > 0 &&
-    [...document.querySelectorAll('main article')].every(art => art.textContent.includes('Cosmos Surfaces')));
+    [...document.querySelectorAll('main article')].every(art => art.querySelector('button')?.getAttribute('aria-label')?.includes('Cosmos Surfaces')));
   await page.click('#stone-search');
   await page.type('#stone-search','Calacatta Silver SJ CQ 3CM', {delay:20});
-  await page.waitForFunction(() => [...document.querySelectorAll('main article h2')].some(h => h.textContent.trim() === 'Calacatta Silver SJ CQ 3CM'));
-  const selected = await page.evaluate(() => {
-    const heading = [...document.querySelectorAll('main article h2')].find(h => h.textContent.trim() === 'Calacatta Silver SJ CQ 3CM');
-    const art = heading?.closest('article');
-    return {missing: art?.innerText.includes('Supplier photo not available'), href: art?.querySelector('a[href^="/quote?"]')?.getAttribute('href')};
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-stone-name]')].some(h => h.textContent.trim() === 'Calacatta Silver SJ CQ 3CM'));
+  const missing = await page.evaluate(() => {
+    const name = [...document.querySelectorAll('[data-stone-name]')].find(h => h.textContent.trim() === 'Calacatta Silver SJ CQ 3CM');
+    return name?.closest('article')?.innerText.includes('Supplier photo not available');
   });
-  assert.ok(selected.missing);
-  assert.ok(selected.href?.includes('productName='));
+  assert.ok(missing);
+  await page.evaluate(() => [...document.querySelectorAll('[data-stone-card] button')].find(button => button.innerText.includes('Calacatta Silver SJ CQ 3CM'))?.click());
+  await page.waitForSelector('[role="dialog"] a[href^="/quote?"]', {visible:true});
+  assert.ok(await page.$eval('[role="dialog"] a[href^="/quote?"]', el => el.href.includes('productName=')));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.setViewport({width:390,height:844,isMobile:true});
   await goto('/countertops/supplier-catalog');
   await page.waitForSelector('article img[alt*="catalog photo"]');
+  await assertUniformStoneCards(page);
   assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));
-  console.log('PASS: desktop, mobile, legacy redirects, style prefill, mocked quote flow, supplier gallery and missing-photo fallback');
+  console.log('PASS: desktop, mobile, legacy redirects, style prefill, mocked quote flow, uniform supplier gallery cards, detail dialog and missing-photo fallback');
 } finally {
   await page.close();
   await browser.close();
