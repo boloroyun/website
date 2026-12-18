@@ -123,7 +123,7 @@ test('cabinet photo data stays price-free and maps exact styles', () => {
   assert.ok(cabinetBrands.every(brand => brand.styles.every(style => !('price' in style) && !('cost' in style))));
   const vita = cabinetBrands.find(brand => brand.slug === 'vita');
   assert.ok(vita?.styles.find(style => style.slug === 'emerald-white')?.image);
-  assert.equal(vita?.styles.find(style => style.slug === 'emerald-gray')?.image, undefined);
+  assert.equal(vita?.styles.find(style => style.slug === 'emerald-gray')?.image, '/images/cabinets/vita/emerald-gray.webp');
   const jk = cabinetBrands.find(brand => brand.slug === 'jk');
   assert.ok(jk?.styles.find(style => style.slug === 'e-series-dove')?.image);
   const adornus = cabinetBrands.find(brand => brand.slug === 'adornus');
