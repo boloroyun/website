@@ -1,3 +1,4 @@
+import CenturyProductBrowser from '@/components/CenturyProductBrowser';
 import CabinetPhoto from '@/components/CabinetPhoto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -33,5 +34,6 @@ export default function CabinetBrandPage({ params }: { params: { brand: string }
           <button type="submit" className={button} aria-label={'Request a Quote for ' + style.name}>Request a Quote</button>
         </form> : <Link href={cabinetQuoteHref(brand, style)} className={button + ' mt-4'} aria-label={'Request a Quote for ' + style.name}>Request a Quote</Link>}
       </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>}
+    {brand.slug === '21st-century' && <CenturyProductBrowser />}
     </div></main></>;
 }
