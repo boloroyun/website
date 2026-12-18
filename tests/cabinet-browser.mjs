@@ -84,7 +84,7 @@ try {
   assert.equal(cards, 13, '13 catalog-supported manufacturers visible');
   await page.waitForFunction(() => Object.keys(document.querySelector('[data-site-category="CABINETS"]') || {}).some(key => key.startsWith('__reactProps')));
   await page.click('[data-site-category="CABINETS"]');
-  await page.waitForSelector('a[href="/cabinets/brands"]', {visible:true});
+  await page.waitForSelector('[role="dialog"][data-state="open"] a[href="/cabinets/brands"]', {visible:true});
   await page.keyboard.press('Escape');
   await page.click('[data-site-category="COUNTERTOPS"]');
   await page.waitForSelector('a[href="/countertops/supplier-catalog"]', {visible:true});
@@ -114,8 +114,22 @@ try {
     await page.waitForFunction(() => location.pathname === '/countertops/supplier-catalog' &&
       !location.search && document.querySelector('#stone-material')?.value === '' &&
       document.querySelector('main h1')?.textContent.trim() === 'Countertops' &&
-      document.querySelector('main')?.innerText.includes('of 1,499 listings'), {timeout:20000});
+      document.querySelector('main')?.innerText.includes('1,499 listings across 18 subcategories') &&
+      document.querySelectorAll('[data-stone-subcategory]').length === 18, {timeout:20000});
   };
+  await assertAllMaterials();
+  const subcategories = await page.$$eval('[data-stone-subcategory]', sections => sections.map(section => ({
+    material: section.dataset.stoneSubcategory,
+    count: Number(section.querySelector('p').textContent.replace(/[^0-9]/g, '')),
+    cards: [...section.querySelectorAll('[data-stone-card]')].map(card => card.dataset.stoneMaterial),
+    target: new URL(section.querySelector('[data-stone-subcategory-link]').href).searchParams.get('material'),
+  })));
+  assert.deepEqual(subcategories.map(group => group.material), materials);
+  assert.equal(subcategories.reduce((sum, group) => sum + group.count, 0), 1499);
+  assert.ok(subcategories.every(group => group.cards.length > 0 && group.cards.length <= 4 && group.cards.every(material => material === group.material) && group.target === group.material));
+  await page.click('[data-stone-subcategory="Granite"] [data-stone-subcategory-link]');
+  await assertMaterial('Granite');
+  await page.goBack({waitUntil:'domcontentloaded',timeout:20000});
   await assertAllMaterials();
   await page.select('#stone-material', 'Mineral Surfaces');
   await assertMaterial('Mineral Surfaces');
