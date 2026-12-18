@@ -52,7 +52,7 @@ jobs:
       - name: Generate Prisma client without database connection
         run: npx prisma generate
       - name: Verify cabinet menu and quote selection
-        run: npx tsx --test tests/cabinet-brands.test.ts
+        run: npx tsx --test tests/cabinet-brands.test.ts tests/stone-catalog.test.ts
       - name: Verify locally hosted cabinet images
         run: node scripts/verify-cabinet-images.mjs
       - name: Typecheck
@@ -72,3 +72,4 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
           node tests/cabinet-browser.mjs
+

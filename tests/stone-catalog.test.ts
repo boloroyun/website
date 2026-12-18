@@ -31,3 +31,26 @@ test('countertop menu is added if missing, preserves existing destinations and i
   assert.deepEqual(withStoneMenu(menu), menu);
   assert.equal(withStoneMenu([])[0].href, '/category/countertops');
 });
+
+
+test('supplier images are exact-listing matched, HTTPS, and missing photos are not fabricated', () => {
+  const counts = Object.fromEntries(['East West Marble','MSI Surfaces','Cosentino','Cosmos Surfaces'].map(supplier =>
+    [supplier, stoneCatalog.filter(item => item.supplier === supplier && item.image).length]
+  ));
+  assert.deepEqual(counts, {'East West Marble':526,'MSI Surfaces':286,'Cosentino':215,'Cosmos Surfaces':403});
+  const allowed = new Set(['www.ewmarble.com','cdn.msisurfaces.com','assetstools.cosentino.com','cosmosgranite.nyc3.cdn.digitaloceanspaces.com','s3.us-east-1.amazonaws.com']);
+  for (const item of stoneCatalog) {
+    if (!item.image) continue;
+    const url = new URL(item.image);
+    assert.equal(url.protocol,'https:');
+    assert(allowed.has(url.hostname));
+    if (url.hostname === 's3.us-east-1.amazonaws.com') assert(url.pathname.startsWith('/cosmosdc-sps-files/'));
+    assert(!/\bUSD\b|\$|image-soon|placeholder/i.test(item.image));
+  }
+  const find = (supplier: string, name: string) => stoneCatalog.find(item => item.supplier === supplier && item.name === name);
+  assert.ok(find('East West Marble','ABSOLUTE BLACK')?.image?.endsWith('thumb_absolute_20black_20granite_20polished.jpg'));
+  assert.ok(find('MSI Surfaces','Absolute Black')?.image?.endsWith('absolute-black-granite.jpg'));
+  assert.ok(find('Cosentino','Adia')?.image?.includes('/PIT/detalle/PIT-thumb.jpg'));
+  assert.ok(find('Cosmos Surfaces','Absolute Black BG 3CM')?.image?.includes('PurchaseProduct_80065_Black%20forest.JPG') || find('Cosmos Surfaces','Absolute Black BG 3CM')?.image?.includes('PurchaseProduct_80065_Black forest.JPG'));
+  assert.equal(find('Cosmos Surfaces','Calacatta Silver SJ CQ 3CM')?.image,undefined);
+});

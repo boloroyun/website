@@ -1,4 +1,5 @@
 import manifest from '@/data/stone-supplier-catalog.json';
+import photoManifest from '@/data/stone-supplier-photos.json';
 
 export type StoneCatalogItem = {
   name: string;
@@ -8,14 +9,23 @@ export type StoneCatalogItem = {
   source: string;
   location: string;
   locationStatus: string;
+  image?: string;
 };
 
 export const stoneMaterials = manifest.categories;
 export const stoneSuppliers = Array.from(new Set(manifest.groups.map(group => group.supplier))).sort();
+const photoIndex = new Map<string, string>();
+for (const group of photoManifest.groups) {
+  for (const [name, image] of Object.entries(group.photos)) {
+    if (typeof image === 'string') photoIndex.set(JSON.stringify([group.supplier, group.brand, group.material, name]), image);
+  }
+}
+
 export const stoneCatalog: StoneCatalogItem[] = manifest.groups.flatMap(group =>
   group.names.map(name => ({
     name, supplier: group.supplier, brand: group.brand, material: group.material,
     source: group.source, location: group.location, locationStatus: group.locationStatus,
+    image: photoIndex.get(JSON.stringify([group.supplier, group.brand, group.material, name])),
   }))
 ).sort((a, b) => a.name.localeCompare(b.name) || a.supplier.localeCompare(b.supplier) || a.brand.localeCompare(b.brand) || a.material.localeCompare(b.material));
 
@@ -39,3 +49,4 @@ export function stoneQuoteHref(item: StoneCatalogItem) {
   const selectedName = [item.name, item.material, item.supplier, item.brand].filter(Boolean).join(' — ');
   return '/quote?' + new URLSearchParams({ productName: selectedName }).toString();
 }
+

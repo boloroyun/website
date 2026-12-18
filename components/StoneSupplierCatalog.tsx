@@ -6,6 +6,25 @@ import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, ston
 
 const PAGE_SIZE = 24;
 
+function SupplierStonePhoto({ src, name, supplier }: { src?: string; name: string; supplier: string }) {
+  const [failed, setFailed] = useState(false);
+  // Use the supplier-published catalog image. It may be a swatch or a slab view,
+  // not a photo of the exact bundle available today.
+  return (
+    <div className="border-b border-gray-100 bg-gray-100">
+      <div className="aspect-[4/3] flex items-center justify-center overflow-hidden">
+        {src && !failed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={name + ' — ' + supplier + ' catalog photo'} loading="lazy" decoding="async" className="h-full w-full object-contain" onError={() => setFailed(true)} />
+        ) : (
+          <p className="text-center text-sm text-gray-500 px-4">Supplier photo not available</p>
+        )}
+      </div>
+      {src && !failed && <p className="text-xs text-gray-600 px-3 py-2 text-center bg-white">Supplier catalog photo · actual slab may vary</p>}
+    </div>
+  );
+}
+
 export default function StoneSupplierCatalog() {
   const [query, setQuery] = useState('');
   const [supplier, setSupplier] = useState('');
@@ -25,7 +44,7 @@ export default function StoneSupplierCatalog() {
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">Countertops &amp; Stone Catalog</h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-gray-600">
           Explore {stoneCatalog.length.toLocaleString('en-US')} stone colors and variants from four suppliers. Select a material, compare suppliers, and request a customized quote.
-          Confirm the actual slab, location and availability with our team before ordering.
+          Supplier images show representative slab or surface views. Confirm the actual slab, location and availability with our team before ordering.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-4 bg-white rounded-lg border p-4 mb-6">
@@ -57,7 +76,9 @@ export default function StoneSupplierCatalog() {
       {visibleItems.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {visibleItems.map(item => (
-            <article key={stoneCatalogKey(item)} className="flex flex-col bg-white rounded-lg border border-gray-200 overflow-hidden p-5">
+            <article key={stoneCatalogKey(item)} className="flex flex-col bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <SupplierStonePhoto src={item.image} name={item.name} supplier={item.supplier} />
+              <div className="p-5 flex flex-col flex-1">
               <p className="text-xs font-medium text-gray-500 mb-2">{item.material}</p>
               <h2 className="text-lg font-semibold text-gray-900 leading-snug">{item.name}</h2>
               <p className="mt-2 text-sm font-medium text-gray-700">{item.supplier}{item.brand ? ' · ' + item.brand : ''}</p>
@@ -69,6 +90,7 @@ export default function StoneSupplierCatalog() {
               <div className="mt-auto flex flex-col gap-3">
                 <a href={item.source} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-700 underline">View original supplier collection</a>
                 <Link href={stoneQuoteHref(item)} aria-label={'Request a quote for ' + item.name + ' from ' + item.supplier} className="block w-full text-center rounded-md bg-blue-600 hover:bg-blue-700 text-white px-3 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">Request a Quote</Link>
+              </div>
               </div>
             </article>
           ))}
@@ -88,3 +110,4 @@ export default function StoneSupplierCatalog() {
     </div>
   );
 }
+
