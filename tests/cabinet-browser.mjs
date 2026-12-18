@@ -186,8 +186,8 @@ try {
     return true;
   }, stoneToggle);
   assert.ok(clickedStoneToggle, 'mobile countertop submenu toggle is visible');
-  await page.waitForSelector('[role="dialog"] a[href="/countertops/supplier-catalog"]', {visible:true});
-  const mobileStoneMenu = await page.$$eval('[role="dialog"] a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({name:link.textContent.trim(),material:new URL(link.href).searchParams.get('material')})));
+  await page.waitForSelector('[role="dialog"] ul a[href="/countertops/supplier-catalog"]', {visible:true});
+  const mobileStoneMenu = await page.$$eval('[role="dialog"] ul a[href^="/countertops/supplier-catalog"]', links => links.map(link => ({name:link.textContent.trim(),material:new URL(link.href).searchParams.get('material')})));
   assert.deepEqual(mobileStoneMenu, stoneMenu, 'mobile menu matches desktop');
   const clickedSlate = await page.evaluate(() => {
     const link = [...document.querySelectorAll('[role="dialog"] a[href="/countertops/supplier-catalog?material=Slate"]')].find(el => el.getClientRects().length > 0);
