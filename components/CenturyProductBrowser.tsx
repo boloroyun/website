@@ -32,7 +32,7 @@ export default function CenturyProductBrowser(){
   const selected=styles.find(s=>s.slug===style);
   const addToCart=(sku:string)=>{
     setError('');
-    if(!style){setError('Please choose a door style before adding cabinet sizes.');return;}
+    if(!style){setError('Please select a door style above, then add this cabinet.');setStatus('');document.getElementById('century-door-styles')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
     const qty=quantities[sku]??1;
     if(!Number.isInteger(qty)||qty<1||qty>99){setError('Choose a quantity from 1 to 99.');return;}
     setCart(current=>{
@@ -69,7 +69,7 @@ export default function CenturyProductBrowser(){
     <p className="text-sm font-semibold tracking-wide text-blue-800 uppercase">2026 manufacturer catalog · No online prices</p>
     <h2 className="text-3xl font-bold mt-1 mb-2">Build your cabinet estimate</h2>
     <p className="text-gray-600 max-w-3xl mb-7">Choose your door style, add cabinet sizes and quantities to your cart, then request one estimate from LUX. Style compatibility and availability are confirmed before quoting.</p>
-    <div className="rounded-xl border bg-white p-5 mb-7">
+    <div id="century-door-styles" className="rounded-xl border bg-white p-5 mb-7 scroll-mt-24">
       <h3 className="font-semibold text-xl mb-3">1. Choose a door style</h3>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {styles.map(option=><button key={option.slug} type="button" onClick={()=>{setStyle(option.slug);setSent(false);setError('')}} aria-pressed={style===option.slug}
@@ -79,7 +79,7 @@ export default function CenturyProductBrowser(){
           <span className="block text-xs text-gray-500">{option.code}</span>
         </button>)}
       </div>
-      {selected&&<p className="text-sm font-medium text-blue-800 mt-3" aria-live="polite">Selected: {selected.name} ({selected.code})</p>}
+      {selected?<p className="text-sm font-medium text-blue-800 mt-3" aria-live="polite">Selected: {selected.name} ({selected.code})</p>:<p className="text-sm font-medium text-amber-700 mt-3">Choose a door style to add cabinet sizes to your estimate cart.</p>}
     </div>
     <div className="rounded-xl border bg-white p-5 mb-7">
       <h3 className="font-semibold text-xl mb-3">2. Select cabinet sizes and quantities</h3>
@@ -94,7 +94,10 @@ export default function CenturyProductBrowser(){
           </select>
         </label>
       </div>
-      <p className="text-gray-600 text-sm mb-3" aria-live="polite">{matching.length} available catalog codes</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><p className="text-gray-600 text-sm" aria-live="polite">{matching.length} available catalog codes</p><a href="#estimate-cart" className="text-sm font-semibold text-blue-700 underline">View Cart ({total})</a></div>
+      {!style&&<p className="rounded-md bg-amber-50 border border-amber-200 text-amber-900 p-3 mb-3 text-sm">Select a door style in Step 1 before adding a cabinet.</p>}
+      {error&&!sent&&<p role="alert" className="rounded-md bg-red-50 border border-red-200 text-red-800 p-3 mb-3">{error}</p>}
+      {status&&!sent&&<p role="status" className="rounded-md bg-blue-50 border border-blue-200 text-blue-800 p-3 mb-3">{status} <a href="#estimate-cart" className="underline font-semibold">Review cart</a></p>}
       {matching.length===0?<p className="p-4 bg-gray-50 rounded-lg">No matching codes; try a different search.</p>:
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {matching.slice(0,visible).map(item=><div key={item.category+item.sku} className="rounded-lg border p-4">
@@ -108,15 +111,15 @@ export default function CenturyProductBrowser(){
             <label className="text-xs font-medium">Qty
               <input type="number" min={1} max={99} step={1} value={quantities[item.sku]??1} onChange={e=>setQuantities(v=>({...v,[item.sku]:Number(e.target.value)}))} className="block w-20 rounded border px-2 py-2 text-base"/>
             </label>
-            <button type="button" disabled={!style||cart.length>=maxCartLines&&!cart.some(line=>line.sku===item.sku)}
+            <button type="button" disabled={cart.length>=maxCartLines&&!cart.some(line=>line.sku===item.sku)}
               onClick={()=>addToCart(item.sku)}
-              className="mt-4 flex-1 rounded-lg bg-blue-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-40 hover:bg-blue-800">Add to Cart</button>
+              data-add-century-sku={item.sku} className="mt-4 flex-1 rounded-lg bg-blue-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-40 hover:bg-blue-800">Add to Cart</button>
           </div>
         </div>)}
       </div>}
       {matching.length>visible&&<div className="text-center mt-5"><button type="button" onClick={()=>setVisible(v=>v+24)} className="px-5 py-3 border border-blue-700 text-blue-700 rounded-lg font-semibold">Show more ({matching.length-visible} remaining)</button></div>}
     </div>
-    <div id="estimate-cart" className="rounded-xl border bg-white p-5 mb-7">
+    <div id="estimate-cart" className="rounded-xl border bg-white p-5 mb-7 scroll-mt-24">
       <h3 className="font-semibold text-xl mb-3">3. Review your estimate cart <span className="text-base text-gray-600">({total} cabinets)</span></h3>
       {!cart.length?<p className="text-gray-600">Your cart is empty. Choose a door style and add cabinet sizes above.</p>:
       <div className="space-y-3">
