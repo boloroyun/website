@@ -139,10 +139,21 @@ try {
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stone-more'));
-  await page.click('[data-stone-card] button:not([data-stone-more])');
-  await page.waitForSelector('[role="dialog"]', {visible:true});
+  const firstPhotoSrc = await page.$eval('[data-stone-photo] img', img => img.src);
+  const tileWidth = await page.$eval('[data-stone-card]', card => card.getBoundingClientRect().width);
+  await page.click('[data-stone-photo]');
+  await page.waitForSelector('[role="dialog"] [data-stone-photo-viewer] img', {visible:true});
+  await page.waitForFunction(() => document.querySelector('[data-stone-photo-viewer] img')?.naturalWidth > 0);
+  assert.ok(await page.$eval('[role="dialog"]', (dialog, src, cardWidth) => {
+    const image = dialog.querySelector('[data-stone-photo-viewer] img');
+    return image?.src === src && getComputedStyle(image).objectFit === 'contain' &&
+      dialog.getBoundingClientRect().width > cardWidth * 2 &&
+      image.getBoundingClientRect().height <= window.innerHeight * .75 &&
+      !dialog.innerText.includes('Supplier location');
+  }, firstPhotoSrc, tileWidth), 'photo click opens a larger uncropped original image, distinct from details');
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]', {hidden:true});
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stone-photo'));
   await page.select('#stone-supplier', 'Cosmos Surfaces');
   await page.waitForFunction(() => [...document.querySelectorAll('main article')].length > 0 &&
     [...document.querySelectorAll('main article')].every(art => art.querySelector('button')?.getAttribute('aria-label')?.includes('Cosmos Surfaces')));
@@ -154,6 +165,11 @@ try {
     return name?.closest('article')?.innerText.includes('Supplier photo not available');
   });
   assert.ok(missing);
+  await page.evaluate(() => [...document.querySelectorAll('[data-stone-card]')].find(card => card.innerText.includes('Calacatta Silver SJ CQ 3CM'))?.querySelector('[data-stone-photo]')?.click());
+  await page.waitForSelector('[role="dialog"] [data-stone-photo-viewer]', {visible:true});
+  assert.ok(await page.$eval('[data-stone-photo-viewer]', el => el.innerText.includes('Supplier photo not available')));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.evaluate(() => [...document.querySelectorAll('[data-stone-card]')].find(card => card.innerText.includes('Calacatta Silver SJ CQ 3CM'))?.querySelector('[data-stone-more]')?.click());
   await page.waitForSelector('[role="dialog"] a[href^="/quote?"]', {visible:true});
   assert.ok(await page.$eval('[role="dialog"] a[href^="/quote?"]', el => el.href.includes('productName=')));
@@ -164,11 +180,25 @@ try {
   await page.waitForSelector('article img[alt*="catalog photo"]');
   await assertUniformStoneCards(page);
   assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-stone-photo]');
+    return el && Object.keys(el).some(key => key.startsWith('__reactProps'));
+  });
+  await page.click('[data-stone-photo]');
+  await page.waitForSelector('[role="dialog"] [data-stone-photo-viewer] img', {visible:true});
+  assert.ok(await page.$eval('[role="dialog"]', dialog => {
+    const image = dialog.querySelector('[data-stone-photo-viewer] img');
+    const box = dialog.getBoundingClientRect();
+    return getComputedStyle(image).objectFit === 'contain' && box.width <= window.innerWidth &&
+      image.getBoundingClientRect().width <= box.width && image.getBoundingClientRect().height <= window.innerHeight * .75;
+  }), 'uncropped photo viewer fits on mobile');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', {hidden:true});
   const cardQuote = await page.$eval('[data-stone-quote]', el => new URL(el.href).searchParams.get('productName'));
   assert.ok(cardQuote);
   await page.click('[data-stone-quote]');
   await page.waitForFunction(expected => location.pathname === '/quote' && new URLSearchParams(location.search).get('productName') === expected, {timeout:20000}, cardQuote);
-  console.log('PASS: desktop/mobile uniform supplier cards, visible quote actions, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
+  console.log('PASS: desktop/mobile uniform supplier cards, visible quote actions, distinct full-photo viewer, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
 } finally {
   await page.close();
   await browser.close();
