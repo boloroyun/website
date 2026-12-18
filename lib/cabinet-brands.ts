@@ -19,24 +19,24 @@ export interface CabinetBrand {
 // Style-image URLs reference manufacturer or dealer-managed assets; no dealer pricing or catalog PDFs are exposed.
 // Images are intentionally omitted when an exact style or collection could not be verified.
 export const cabinetBrands: CabinetBrand[] = [
-  { slug: '21st-century', name: '21st Century Cabinetry', styles: [
-    { slug: 'avalon', name: 'Avalon', code: 'AL' },
-    { slug: 'wild-wood', name: 'Wild Wood', code: 'WW' },
-    { slug: 'aspen', name: 'Aspen', code: 'AN' },
-    { slug: 'sedona', name: 'Sedona', code: 'SE' },
-    { slug: 'gray-stone', name: 'Gray Stone', code: 'GR' },
-    { slug: 'dove-white-shaker', name: 'Dove White Shaker', code: 'DS' },
-    { slug: 'charlton', name: 'Charlton', code: 'CT' },
-    { slug: 'perla', name: 'Perla', code: 'PE' },
-    { slug: 'glacier', name: 'Glacier', code: 'GL' },
-    { slug: 'sterling', name: 'Sterling', code: 'SG' },
-    { slug: 'kingston', name: 'Kingston', code: 'KS' },
-    { slug: 'nova', name: 'Nova', code: 'NV' },
-    { slug: 'white-stone', name: 'White Stone', code: 'WH' },
-    { slug: 'vista', name: 'Vista', code: 'VA' },
-    { slug: 'barley', name: 'Barley', code: 'BA' },
-    { slug: 'willow', name: 'Willow', code: 'WO' },
-    { slug: 'sierra', name: 'Sierra', code: 'SA' },
+  { slug: '21st-century', name: '21st Century Cabinetry', image: '/images/cabinets/21st-century/aspen.webp', styles: [
+    { slug: 'avalon', name: 'Avalon', code: 'AL', image: '/images/cabinets/21st-century/avalon.jpg' },
+    { slug: 'wild-wood', name: 'Wild Wood', code: 'WW', image: '/images/cabinets/21st-century/wild-wood.jpg' },
+    { slug: 'aspen', name: 'Aspen', code: 'AN', image: '/images/cabinets/21st-century/aspen.webp' },
+    { slug: 'sedona', name: 'Sedona', code: 'SE', image: '/images/cabinets/21st-century/sedona.jpg' },
+    { slug: 'gray-stone', name: 'Gray Stone', code: 'GR', image: '/images/cabinets/21st-century/gray-stone.webp' },
+    { slug: 'dove-white-shaker', name: 'Dove White Shaker', code: 'DS', image: '/images/cabinets/21st-century/dove-white-shaker.jpg' },
+    { slug: 'charlton', name: 'Charlton', code: 'CT', image: '/images/cabinets/21st-century/charlton.jpg' },
+    { slug: 'perla', name: 'Perla', code: 'PE', image: '/images/cabinets/21st-century/perla.jpg' },
+    { slug: 'glacier', name: 'Glacier', code: 'GL', image: '/images/cabinets/21st-century/glacier.jpg' },
+    { slug: 'sterling', name: 'Sterling', code: 'SG', image: '/images/cabinets/21st-century/sterling.jpg' },
+    { slug: 'kingston', name: 'Kingston', code: 'KS', image: '/images/cabinets/21st-century/kingston.webp' },
+    { slug: 'nova', name: 'Nova', code: 'NV', image: '/images/cabinets/21st-century/nova.webp' },
+    { slug: 'white-stone', name: 'White Stone', code: 'WH', image: '/images/cabinets/21st-century/white-stone.webp' },
+    { slug: 'vista', name: 'Vista', code: 'VA', image: '/images/cabinets/21st-century/vista.webp' },
+    { slug: 'barley', name: 'Barley', code: 'BA', image: '/images/cabinets/21st-century/barley.webp' },
+    { slug: 'willow', name: 'Willow', code: 'WO', image: '/images/cabinets/21st-century/willow.webp' },
+    { slug: 'sierra', name: 'Sierra', code: 'SA', image: '/images/cabinets/21st-century/sierra.webp' },
   ] },
   // Catalog-sourced Adornus collections; confirm current local availability before quoting.
   { slug: 'adornus', name: 'Adornus Cabinetry', image: '/images/cabinets/adornus/essential-series-fresno.webp', collections: ['Alusso Series', 'Designer Series', 'Essential Series', 'Metropolitan Series'], styles: [
