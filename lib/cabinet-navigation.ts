@@ -23,10 +23,11 @@ export function withStoneMenu<T extends { name: string; href: string; hasSubmenu
   const base = items.some(isCountertops) ? items : [...items, { name: 'COUNTERTOPS', href: '/category/countertops' } as T];
   return base.map(item => isCountertops(item) ? {
     ...item,
+    name: 'COUNTERTOPS',
     hasSubmenu: true,
     submenu: [
       { name: 'View All Countertops', href: item.href },
-      { name: 'Browse Supplier Stones', href: STONE_CATALOG_HREF },
+      { name: 'Countertop Catalog', href: STONE_CATALOG_HREF },
       ...(item.submenu || []).filter(link => link.href !== item.href && link.href !== STONE_CATALOG_HREF),
     ],
   } : item);

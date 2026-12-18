@@ -1,10 +1,9 @@
 import CabinetPhoto from '@/components/CabinetPhoto';
 import Link from 'next/link';
-import Navbar from '@/components/Navbar';
 import { cabinetBrands } from '@/lib/cabinet-brands';
 export const metadata = { title: 'Cabinet Brands' };
 export default function CabinetBrandsPage() {
-  return <><Navbar /><main className="min-h-screen bg-gray-50"><div className="max-w-7xl mx-auto px-4 py-12">
+  return <main className="min-h-screen bg-gray-50"><div className="max-w-7xl mx-auto px-4 py-12">
     <h1 className="text-4xl font-bold mb-3">Cabinet Brands</h1>
     <p className="text-gray-600 mb-8">Explore cabinet door styles and finishes from the brands we carry</p>
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -14,5 +13,5 @@ export default function CabinetBrandsPage() {
         </div>
         <h2 className="text-xl font-semibold">{brand.name}</h2><p className="text-gray-600 mt-2">Explore styles and finishes →</p>
       </Link>)}
-    </div></div></main></>;
+    </div></div></main>;
 }

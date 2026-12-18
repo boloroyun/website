@@ -231,10 +231,10 @@ const HomePage = async () => {
       />
 
       {/* Sticky Navigation Header */}
-      <div className="sticky top-0 z-50 bg-white">
+      <header data-site-header className="sticky top-0 z-50 bg-white">
         <TopBarWrapper />
         <Navbar />
-      </div>
+      </header>
 
       {/* Hero Section with Banner Carousel */}
       <div className="relative">

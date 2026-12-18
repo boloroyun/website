@@ -4,6 +4,14 @@ import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer';
 
 const host = 'http://127.0.0.1:3100';
+const assertSingleHeader = async page => {
+  await page.waitForFunction(() => document.querySelectorAll('[data-site-header]').length === 1 &&
+    document.querySelectorAll('[data-site-navbar]').length === 1 &&
+    document.querySelectorAll('[data-site-category-nav]').length === 1);
+  assert.equal(await page.$$eval('[data-site-navbar]', nodes => nodes.length), 1, 'one main site navigation');
+  assert.equal(await page.$$eval('[data-site-category-nav]', nodes => nodes.length), 1, 'one category row');
+  assert.ok(await page.$eval('[data-site-header]', header => !header.innerText.includes('Countertops & Stones')));
+};
 const assertUniformStoneCards = async page => {
   const tiles = await page.$$eval('[data-stone-card]', cards => cards.map(card => {
     const rect = card.getBoundingClientRect();
@@ -70,17 +78,24 @@ const clickByText = async (selector, label) => {
 try {
   await page.setViewport({width: 1365, height: 900});
   await goto('/cabinets/brands');
+  await assertSingleHeader(page);
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
   const cards = await page.$$eval('a[href^="/cabinets/brands/"]', nodes => nodes.length);
   assert.equal(cards, 13, '13 catalog-supported manufacturers visible');
-  await page.waitForSelector('button');
-  await clickByText('button', 'Cabinets ▾');
-  await page.waitForSelector('a[href="/cabinets/brands"]');
+  await page.waitForFunction(() => Object.keys(document.querySelector('[data-site-category="CABINETS"]') || {}).some(key => key.startsWith('__reactProps')));
+  await page.click('[data-site-category="CABINETS"]');
+  await page.waitForSelector('a[href="/cabinets/brands"]', {visible:true});
+  await page.keyboard.press('Escape');
+  await page.click('[data-site-category="COUNTERTOPS"]');
+  await page.waitForSelector('a[href="/countertops/supplier-catalog"]', {visible:true});
+  assert.ok(await page.$eval('a[href="/countertops/supplier-catalog"]', link => link.textContent.trim() === 'Countertop Catalog'));
+  await page.keyboard.press('Escape');
   await goto('/category/cabinets');
   await page.waitForFunction(() => location.pathname === '/cabinets/brands');
   await goto('/products/cabinets');
   await page.waitForFunction(() => location.pathname === '/cabinets/brands');
   await goto('/cabinets/brands/bryce');
+  await assertSingleHeader(page);
   await page.waitForSelector('a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]');
   await page.click('a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]');
   await page.waitForFunction(() => location.pathname === '/quote' && location.search.includes('cabinetBrand=bryce'), {timeout:20000});
@@ -111,6 +126,7 @@ try {
 
   await page.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
   await goto('/cabinets/brands');
+  await assertSingleHeader(page);
   await page.waitForSelector('button[aria-label="Open navigation menu"]');
   await page.click('button[aria-label="Open navigation menu"]');
   const mobileToggle = 'button[aria-label="Toggle CABINETS submenu"]';
@@ -127,6 +143,8 @@ try {
   assert.ok(visible, 'mobile Shop by Brand submenu link is visible');
   await page.setViewport({width:1365,height:900});
   await goto('/countertops/supplier-catalog');
+  await assertSingleHeader(page);
+  assert.equal(await page.$eval('main h1', h => h.textContent.trim()), 'Countertops');
   await page.waitForSelector('article img[alt*="catalog photo"]');
   await page.waitForFunction(() => document.querySelector('article img')?.naturalWidth > 0);
   assert.ok(await page.$eval('article img', img => img.src.startsWith('https://')));
@@ -195,6 +213,8 @@ try {
   await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.setViewport({width:390,height:844,isMobile:true});
   await goto('/countertops/supplier-catalog');
+  await assertSingleHeader(page);
+  assert.equal(await page.$eval('main h1', h => h.textContent.trim()), 'Countertops');
   await page.waitForSelector('article img[alt*="catalog photo"]');
   await assertUniformStoneCards(page);
   assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));

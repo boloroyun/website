@@ -113,7 +113,7 @@ export default function StoneSupplierCatalog() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
       <div className="border-b border-gray-200 pb-7 mb-6">
-        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">Countertops &amp; Stone Catalog</h1>
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">Countertops</h1>
         <p className="mt-3 max-w-3xl leading-relaxed text-gray-600">
           Explore {stoneCatalog.length.toLocaleString('en-US')} stone colors from four suppliers. Click a stone to see its full image, or use the three-dot button for supplier details. Confirm actual slab availability with our team.
         </p>
