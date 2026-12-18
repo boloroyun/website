@@ -102,11 +102,35 @@ try {
   await page.waitForSelector('article img[alt*="catalog photo"]');
   await page.waitForFunction(() => document.querySelector('article img')?.naturalWidth > 0);
   assert.ok(await page.$eval('article img', img => img.src.startsWith('https://')));
+  // SSR renders inputs before React has attached their event handlers. Wait for
+  // client hydration before interacting; verify the supplier filter actually changed.
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#stone-search');
+    return el && Object.keys(el).some(key => key.startsWith('__reactProps
+  await page.setViewport({width:390,height:844,isMobile:true});
+  await goto('/countertops/supplier-catalog');
+  await page.waitForSelector('article img[alt*="catalog photo"]');
+  assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));
+  console.log('PASS: desktop, mobile, legacy redirects, style prefill, mocked quote flow, supplier gallery and missing-photo fallback');
+} finally {
+  await page.close();
+  await browser.close();
+}
+));
+  });
   await page.select('#stone-supplier', 'Cosmos Surfaces');
-  await page.type('#stone-search','Calacatta Silver SJ CQ 3CM');
-  await page.waitForFunction(() => document.querySelector('article')?.innerText.includes('Calacatta Silver SJ CQ 3CM'));
-  assert.ok(await page.$eval('article', art => art.innerText.includes('Supplier photo not available')));
-  assert.ok(await page.$eval('article a[href^="/quote?"]', a => a.href.includes('productName=')));
+  await page.waitForFunction(() => [...document.querySelectorAll('main article')].length > 0 &&
+    [...document.querySelectorAll('main article')].every(art => art.textContent.includes('Cosmos Surfaces')));
+  await page.click('#stone-search');
+  await page.type('#stone-search','Calacatta Silver SJ CQ 3CM', {delay:20});
+  await page.waitForFunction(() => [...document.querySelectorAll('main article h2')].some(h => h.textContent.trim() === 'Calacatta Silver SJ CQ 3CM'));
+  const selected = await page.evaluate(() => {
+    const heading = [...document.querySelectorAll('main article h2')].find(h => h.textContent.trim() === 'Calacatta Silver SJ CQ 3CM');
+    const art = heading?.closest('article');
+    return {missing: art?.innerText.includes('Supplier photo not available'), href: art?.querySelector('a[href^="/quote?"]')?.getAttribute('href')};
+  });
+  assert.ok(selected.missing);
+  assert.ok(selected.href?.includes('productName='));
   await page.setViewport({width:390,height:844,isMobile:true});
   await goto('/countertops/supplier-catalog');
   await page.waitForSelector('article img[alt*="catalog photo"]');
@@ -116,4 +140,3 @@ try {
   await page.close();
   await browser.close();
 }
-
