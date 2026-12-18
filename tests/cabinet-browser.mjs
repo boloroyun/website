@@ -14,12 +14,21 @@ const assertUniformStoneCards = async page => {
       singleLine: getComputedStyle(name).whiteSpace === 'nowrap',
       photoFill: !photo || (getComputedStyle(photo).objectFit === 'cover' &&
         Math.abs(photo.getBoundingClientRect().width - (rect.width - 2)) <= 2),
-      hiddenDetails: !card.innerText.includes('Supplier location') && !card.innerText.includes('Request a Quote')
+      hiddenDetails: !card.innerText.includes('Supplier location'),
+      actionsVisible: (() => {
+        const quote = card.querySelector('[data-stone-quote]');
+        const more = card.querySelector('[data-stone-more]');
+        return quote?.innerText === 'Get Quote' && quote.getAttribute('href')?.startsWith('/quote?productName=') &&
+          quote.getBoundingClientRect().height >= 39 && more?.getAttribute('aria-haspopup') === 'dialog' &&
+          more.getBoundingClientRect().height >= 39 && more.getBoundingClientRect().width >= 39 &&
+          quote.getBoundingClientRect().right <= more.getBoundingClientRect().left &&
+          more.getBoundingClientRect().right <= rect.right + 1;
+      })()
     };
   }));
   assert.ok(tiles.length > 1, 'multiple stone cards');
   assert.ok(tiles.every(tile => Math.abs(tile.width - tiles[0].width) <= 2 && Math.abs(tile.height - tiles[0].height) <= 2), 'stone cards are uniform');
-  assert.ok(tiles.every(tile => tile.singleLine && tile.photoFill && tile.hiddenDetails), 'full-bleed tile photos and one-line details');
+  assert.ok(tiles.every(tile => tile.singleLine && tile.photoFill && tile.hiddenDetails && tile.actionsVisible), 'full-bleed tile photos, one-line details and visible quote/more actions');
 };
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
@@ -124,9 +133,14 @@ try {
     return el && Object.keys(el).some(key => key.startsWith('__reactProps'));
   });
   await assertUniformStoneCards(page);
-  await page.click('[data-stone-card] button');
+  await page.click('[data-stone-more]');
   await page.waitForSelector('[role="dialog"]', {visible:true});
-  assert.ok(await page.$eval('[role="dialog"]', el => el.innerText.includes('Supplier location') && el.innerText.includes('Request a Quote') && el.querySelector('img') && getComputedStyle(el.querySelector('img')).objectFit === 'contain'));
+  assert.ok(await page.$eval('[role="dialog"]', el => el.innerText.includes('Supplier location') && el.innerText.includes('Get Quote') && el.querySelector('img') && getComputedStyle(el.querySelector('img')).objectFit === 'contain'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', {hidden:true});
+  await page.waitForFunction(() => document.activeElement?.hasAttribute('data-stone-more'));
+  await page.click('[data-stone-card] button:not([data-stone-more])');
+  await page.waitForSelector('[role="dialog"]', {visible:true});
   await page.keyboard.press('Escape');
   await page.waitForSelector('[role="dialog"]', {hidden:true});
   await page.select('#stone-supplier', 'Cosmos Surfaces');
@@ -140,7 +154,7 @@ try {
     return name?.closest('article')?.innerText.includes('Supplier photo not available');
   });
   assert.ok(missing);
-  await page.evaluate(() => [...document.querySelectorAll('[data-stone-card] button')].find(button => button.innerText.includes('Calacatta Silver SJ CQ 3CM'))?.click());
+  await page.evaluate(() => [...document.querySelectorAll('[data-stone-card]')].find(card => card.innerText.includes('Calacatta Silver SJ CQ 3CM'))?.querySelector('[data-stone-more]')?.click());
   await page.waitForSelector('[role="dialog"] a[href^="/quote?"]', {visible:true});
   assert.ok(await page.$eval('[role="dialog"] a[href^="/quote?"]', el => el.href.includes('productName=')));
   await page.keyboard.press('Escape');
@@ -150,7 +164,11 @@ try {
   await page.waitForSelector('article img[alt*="catalog photo"]');
   await assertUniformStoneCards(page);
   assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));
-  console.log('PASS: desktop, mobile, legacy redirects, style prefill, mocked quote flow, uniform supplier gallery cards, detail dialog and missing-photo fallback');
+  const cardQuote = await page.$eval('[data-stone-quote]', el => new URL(el.href).searchParams.get('productName'));
+  assert.ok(cardQuote);
+  await page.click('[data-stone-quote]');
+  await page.waitForFunction(expected => location.pathname === '/quote' && new URLSearchParams(location.search).get('productName') === expected, {timeout:20000}, cardQuote);
+  console.log('PASS: desktop/mobile uniform supplier cards, visible quote actions, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
 } finally {
   await page.close();
   await browser.close();
