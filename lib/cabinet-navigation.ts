@@ -15,3 +15,19 @@ export function withCabinetMenu<T extends { name: string; href: string; hasSubme
   return withCabinets.map(item => item.name.toLowerCase() === 'cabinets' || item.href === '/category/cabinets'
     ? { ...item, hasSubmenu: true, submenu: cabinetMenu(item.href, item.submenu) } : item);
 }
+
+export const STONE_CATALOG_HREF = '/countertops/supplier-catalog';
+
+export function withStoneMenu<T extends { name: string; href: string; hasSubmenu?: boolean; submenu?: MenuLink[] }>(items: T[]): T[] {
+  const isCountertops = (item: T) => item.name.toLowerCase() === 'countertops' || item.href === '/category/countertops';
+  const base = items.some(isCountertops) ? items : [...items, { name: 'COUNTERTOPS', href: '/category/countertops' } as T];
+  return base.map(item => isCountertops(item) ? {
+    ...item,
+    hasSubmenu: true,
+    submenu: [
+      { name: 'View All Countertops', href: item.href },
+      { name: 'Browse Supplier Stones', href: STONE_CATALOG_HREF },
+      ...(item.submenu || []).filter(link => link.href !== item.href && link.href !== STONE_CATALOG_HREF),
+    ],
+  } : item);
+}

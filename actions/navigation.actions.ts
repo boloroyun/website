@@ -1,6 +1,6 @@
 'use server';
 
-import { withCabinetMenu } from '@/lib/cabinet-navigation';
+import { withCabinetMenu, withStoneMenu } from '@/lib/cabinet-navigation';
 import { getPrismaClient } from '@/lib/mongodb';
 
 // Use the improved Prisma client with better connection handling
@@ -96,7 +96,7 @@ export async function getNavigationData() {
 
     // Navigation items built successfully
 
-    return { success: true, data: withCabinetMenu(navItems) };
+    return { success: true, data: withStoneMenu(withCabinetMenu(navItems)) };
   } catch (error) {
     console.error('❌ Error fetching navigation data:', error);
     return {

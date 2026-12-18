@@ -1,0 +1,90 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stoneSuppliers } from '@/lib/stone-catalog';
+
+const PAGE_SIZE = 24;
+
+export default function StoneSupplierCatalog() {
+  const [query, setQuery] = useState('');
+  const [supplier, setSupplier] = useState('');
+  const [material, setMaterial] = useState('');
+  const [page, setPage] = useState(1);
+  const filtered = useMemo(() => filterStoneCatalog(query, supplier, material), [query, supplier, material]);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const visibleItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  const field = 'w-full rounded-md bg-white border border-gray-300 px-3 py-3 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-blue-600';
+  const clearFilters = () => { setQuery(''); setSupplier(''); setMaterial(''); setPage(1); };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <div className="border-b border-gray-200 pb-7 mb-6">
+        <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-gray-900">Countertops &amp; Stone Catalog</h1>
+        <p className="mt-3 max-w-3xl leading-relaxed text-gray-600">
+          Explore {stoneCatalog.length.toLocaleString('en-US')} stone colors and variants from four suppliers. Select a material, compare suppliers, and request a customized quote.
+          Confirm the actual slab, location and availability with our team before ordering.
+        </p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-4 bg-white rounded-lg border p-4 mb-6">
+        <div className="md:col-span-2">
+          <label htmlFor="stone-search" className="block font-medium text-sm mb-2 text-gray-800">Search stone name or color</label>
+          <input id="stone-search" type="search" className={field} placeholder="e.g. Taj Mahal, Calacatta Silver" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+        </div>
+        <div>
+          <label htmlFor="stone-material" className="block font-medium text-sm mb-2 text-gray-800">Material</label>
+          <select id="stone-material" className={field} value={material} onChange={event => {setMaterial(event.target.value); setPage(1);}}>
+            <option value="">All materials</option>
+            {stoneMaterials.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="stone-supplier" className="block font-medium text-sm mb-2 text-gray-800">Supplier</label>
+          <select id="stone-supplier" className={field} value={supplier} onChange={event => {setSupplier(event.target.value); setPage(1);}}>
+            <option value="">All suppliers</option>
+            {stoneSuppliers.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <p aria-live="polite" className="text-sm font-medium text-gray-600">
+          {filtered.length ? (currentPage - 1) * PAGE_SIZE + 1 : 0}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length.toLocaleString('en-US')} listings
+        </p>
+        {(query || supplier || material) && <button type="button" onClick={clearFilters} className="text-sm text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-600">Clear filters</button>}
+      </div>
+      {visibleItems.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {visibleItems.map(item => (
+            <article key={stoneCatalogKey(item)} className="flex flex-col bg-white rounded-lg border border-gray-200 overflow-hidden p-5">
+              <p className="text-xs font-medium text-gray-500 mb-2">{item.material}</p>
+              <h2 className="text-lg font-semibold text-gray-900 leading-snug">{item.name}</h2>
+              <p className="mt-2 text-sm font-medium text-gray-700">{item.supplier}{item.brand ? ' · ' + item.brand : ''}</p>
+              <dl className="mt-4 border-t pt-3 mb-5 text-sm text-gray-600">
+                <dt className="font-medium text-gray-800">Supplier location</dt>
+                <dd className="mt-1">{item.location}</dd>
+                <dd className="mt-2 text-xs leading-relaxed">{item.locationStatus}</dd>
+              </dl>
+              <div className="mt-auto flex flex-col gap-3">
+                <a href={item.source} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-700 underline">View original supplier collection</a>
+                <Link href={stoneQuoteHref(item)} aria-label={'Request a quote for ' + item.name + ' from ' + item.supplier} className="block w-full text-center rounded-md bg-blue-600 hover:bg-blue-700 text-white px-3 py-3 text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">Request a Quote</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="rounded-lg border bg-white text-center py-12 px-5">
+          <h2 className="font-semibold text-lg text-gray-900">No matching stones</h2>
+          <p className="text-gray-600 mt-2">Try another name or adjust the filters.</p>
+          <button type="button" onClick={clearFilters} className="mt-4 underline text-blue-700">Reset filters</button>
+        </div>
+      )}
+      {pageCount > 1 && <nav aria-label="Catalog pages" className="flex items-center justify-center gap-4 mt-8">
+        <button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-600">Previous</button>
+        <span aria-live="polite" className="text-sm text-gray-600">Page {currentPage} of {pageCount}</span>
+        <button type="button" disabled={currentPage >= pageCount} onClick={() => setPage(currentPage + 1)} className="rounded-md border px-4 py-2 text-sm disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-blue-600">Next</button>
+      </nav>}
+    </div>
+  );
+}
