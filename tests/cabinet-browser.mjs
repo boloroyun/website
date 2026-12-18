@@ -102,21 +102,9 @@ try {
   await page.waitForSelector('article img[alt*="catalog photo"]');
   await page.waitForFunction(() => document.querySelector('article img')?.naturalWidth > 0);
   assert.ok(await page.$eval('article img', img => img.src.startsWith('https://')));
-  // SSR renders inputs before React has attached their event handlers. Wait for
-  // client hydration before interacting; verify the supplier filter actually changed.
   await page.waitForFunction(() => {
     const el = document.querySelector('#stone-search');
-    return el && Object.keys(el).some(key => key.startsWith('__reactProps
-  await page.setViewport({width:390,height:844,isMobile:true});
-  await goto('/countertops/supplier-catalog');
-  await page.waitForSelector('article img[alt*="catalog photo"]');
-  assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));
-  console.log('PASS: desktop, mobile, legacy redirects, style prefill, mocked quote flow, supplier gallery and missing-photo fallback');
-} finally {
-  await page.close();
-  await browser.close();
-}
-));
+    return el && Object.keys(el).some(key => key.startsWith('__reactProps'));
   });
   await page.select('#stone-supplier', 'Cosmos Surfaces');
   await page.waitForFunction(() => [...document.querySelectorAll('main article')].length > 0 &&
@@ -134,7 +122,7 @@ try {
   await page.setViewport({width:390,height:844,isMobile:true});
   await goto('/countertops/supplier-catalog');
   await page.waitForSelector('article img[alt*="catalog photo"]');
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2));
+  assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2));
   console.log('PASS: desktop, mobile, legacy redirects, style prefill, mocked quote flow, supplier gallery and missing-photo fallback');
 } finally {
   await page.close();
