@@ -8,7 +8,7 @@ const MAX_PER_WINDOW=5, WINDOW_MS=15*60*1000;
 const attempts=new Map<string,{count:number;expires:number}>();
 function rateLimit(key:string) {
   const now=Date.now();
-  if(attempts.size>10000) for(const [ip,entry] of attempts) if(entry.expires<now) attempts.delete(ip);
+  if(attempts.size>10000) attempts.forEach((entry,ip)=>{if(entry.expires<now)attempts.delete(ip);});
   const current=attempts.get(key);
   if(!current||current.expires<=now){attempts.set(key,{count:1,expires:now+WINDOW_MS});return false;}
   current.count+=1;
