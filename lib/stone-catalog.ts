@@ -50,3 +50,52 @@ export function stoneQuoteHref(item: StoneCatalogItem) {
   return '/quote?' + new URLSearchParams({ productName: selectedName }).toString();
 }
 
+
+export type StonePhotoView = 'card' | 'details' | 'viewer';
+
+/**
+ * Supplier-published image variants, using the exact matched asset identifier.
+ * The catalog thumbnail always remains the last fallback. A full-slab asset
+ * is preferred for the viewer, but not all suppliers publish one for every color.
+ */
+export function stonePhotoSources(item: Pick<StoneCatalogItem, 'supplier' | 'image'>, view: StonePhotoView = 'card'): string[] {
+  const image = item.image;
+  if (!image) return [];
+  const url = new URL(image);
+  const path = url.pathname;
+  const variants: string[] = [];
+  const atPath = (pathname: string) => {
+    const variant = new URL(url);
+    variant.pathname = pathname;
+    return variant.href;
+  };
+
+  if (item.supplier === 'East West Marble' && url.hostname === 'www.ewmarble.com' && path.startsWith('/components/com_jshopping/files/img_products/thumb_')) {
+    variants.push(atPath(path.replace('/thumb_', '/full_')));
+  } else if (item.supplier === 'MSI Surfaces' && url.hostname === 'cdn.msisurfaces.com') {
+    if (path.startsWith('/images/colornames/thumbnails/')) {
+      if (view !== 'card') variants.push(atPath(path.replace('/thumbnails/', '/fullslab/')));
+      variants.push(atPath(path.replace('/thumbnails/', '/')));
+    } else if (path.startsWith('/images/mineral-surfaces/products/thumbnails/')) {
+      variants.push(atPath(path.replace('/thumbnails/', '/slab/large/')));
+    }
+  } else if (item.supplier === 'Cosentino' && url.hostname === 'assetstools.cosentino.com') {
+    const match = path.match(/^\/api\/v1\/bynder\/color\/([A-Z0-9]+)\/detalle\/\1-thumb\.jpg$/);
+    if (match) {
+      if (view !== 'card') {
+        const slab = new URL(atPath('/api/v1/bynder/color/' + match[1] + '/tablahd/' + match[1] + '-fullslab.jpg'));
+        slab.search = 'auto=format&h=2200&q=75&w=2200';
+        variants.push(slab.href);
+      }
+      const detail = new URL(url);
+      detail.searchParams.set('w', view === 'card' ? '760' : '1200');
+      detail.searchParams.set('h', view === 'card' ? '760' : '1200');
+      variants.push(detail.href);
+    }
+  } else if (item.supplier === 'Cosmos Surfaces' && url.hostname === 'cosmosgranite.nyc3.cdn.digitaloceanspaces.com' && path.startsWith('/COSMOS/prod/img/productImages/media/thumb/')) {
+    // The grid's 500px thumbnail is efficient; the original is often several
+    // thousand pixels wide. Fetch it on demand instead of on every grid tile.
+    if (view !== 'card') variants.push(atPath(path.replace('/media/thumb/', '/')));
+  }
+  return [...new Set([...variants, image])];
+}

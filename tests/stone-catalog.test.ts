@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref } from '../lib/stone-catalog';
+import { filterStoneCatalog, stoneCatalog, stoneCatalogKey, stoneMaterials, stoneQuoteHref, stonePhotoSources } from '../lib/stone-catalog';
 import { withStoneMenu, STONE_CATALOG_HREF } from '../lib/cabinet-navigation';
 
 test('expanded stone catalog has 1,499 unique quote-only entries and all materials are populated', () => {
@@ -53,4 +53,37 @@ test('supplier images are exact-listing matched, HTTPS, and missing photos are n
   assert.ok(find('Cosentino','Adia')?.image?.includes('/PIT/detalle/PIT-thumb.jpg'));
   assert.ok(find('Cosmos Surfaces','Absolute Black BG 3CM')?.image?.includes('PurchaseProduct_80065_Black%20forest.JPG') || find('Cosmos Surfaces','Absolute Black BG 3CM')?.image?.includes('PurchaseProduct_80065_Black forest.JPG'));
   assert.equal(find('Cosmos Surfaces','Calacatta Silver SJ CQ 3CM')?.image,undefined);
+});
+
+test('supplier image variants preserve exact matched assets and retain the thumbnail fallback', () => {
+  const find = (supplier: string, name: string) => {
+    const item = stoneCatalog.find(row => row.supplier === supplier && row.name === name);
+    assert.ok(item);
+    return item;
+  };
+  const msi = find('MSI Surfaces', 'African Rainbow');
+  assert.deepEqual(stonePhotoSources(msi, 'viewer'), [
+    'https://cdn.msisurfaces.com/images/colornames/fullslab/african-rainbow-granite.jpg',
+    'https://cdn.msisurfaces.com/images/colornames/african-rainbow-granite.jpg',
+    msi.image,
+  ]);
+  assert.equal(stonePhotoSources(msi, 'card')[0], 'https://cdn.msisurfaces.com/images/colornames/african-rainbow-granite.jpg');
+  const quartz = find('MSI Surfaces', 'Alabaster White');
+  assert.equal(stonePhotoSources(quartz, 'viewer')[0], 'https://cdn.msisurfaces.com/images/mineral-surfaces/products/slab/large/alabaster-white-mineral-surfaces.jpg');
+  const ew = find('East West Marble', 'ABSOLUTE BLACK');
+  assert.equal(stonePhotoSources(ew, 'viewer')[0], 'https://www.ewmarble.com/components/com_jshopping/files/img_products/full_absolute_20black_20granite_20polished.jpg');
+  const cosentino = find('Cosentino', 'Adia');
+  assert.equal(stonePhotoSources(cosentino, 'viewer')[0], 'https://assetstools.cosentino.com/api/v1/bynder/color/PIT/tablahd/PIT-fullslab.jpg?auto=format&h=2200&q=75&w=2200');
+  const cosmos = find('Cosmos Surfaces', 'African Rainbow 3CM');
+  assert.equal(stonePhotoSources(cosmos, 'viewer')[0], 'https://cosmosgranite.nyc3.cdn.digitaloceanspaces.com/COSMOS/prod/img/productImages/Item_Img_54558_african_rainbow_close.jpg');
+  assert.deepEqual(stonePhotoSources(cosmos), [cosmos.image]);
+  for (const item of stoneCatalog) {
+    for (const view of ['viewer', 'card', 'details'] as const) {
+      const candidates = stonePhotoSources(item, view);
+      if (!item.image) { assert.deepEqual(candidates, []); continue; }
+      assert.equal(candidates.at(-1), item.image);
+      assert.equal(new Set(candidates).size, candidates.length);
+      assert(candidates.every(candidate => new URL(candidate).origin === new URL(item.image!).origin));
+    }
+  }
 });
