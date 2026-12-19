@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from 'next/server';
 import nodemailer from 'nodemailer';
+import {Resend} from 'resend';
 import {formatEstimate,validateEstimate} from '@/lib/21st-century-estimate';
 
 export const runtime='nodejs';
@@ -28,6 +29,60 @@ function mailConfig(){
   return null;
 }
 
+type DeliveryResult = 'smtp' | 'resend';
+function safeMailError(error:unknown): {code:string; status:number|null} {
+  const e=(error&&typeof error==='object'?error:{}) as {code?:unknown;name?:unknown;statusCode?:unknown;responseCode?:unknown};
+  const code=typeof e.code==='string'?e.code:typeof e.name==='string'?e.name:'UNKNOWN';
+  const status=typeof e.statusCode==='number'?e.statusCode:typeof e.responseCode==='number'?e.responseCode:null;
+  return {code:code.replace(/[^A-Za-z0-9_-]/g,'').slice(0,40),status};
+}
+async function deliverCenturyEstimate(payload:ReturnType<typeof validateEstimate>):Promise<DeliveryResult> {
+  const subject='New 21st Century Cabinetry Estimate Request';
+  const message=formatEstimate(payload);
+  const recipient='info@luxcabistones.com';
+  const config=mailConfig();
+  if(config){
+    const transport=nodemailer.createTransport({
+      host:config.host,port:config.port,secure:config.secure,
+      auth:{user:config.user,pass:config.pass},
+      connectionTimeout:8000,greetingTimeout:8000,socketTimeout:10000,
+    });
+    try{
+      const sent=await transport.sendMail({from:config.from,to:recipient,replyTo:payload.email,subject,text:message});
+      if(!sent.accepted?.includes(recipient)||sent.rejected?.includes(recipient))throw Object.assign(new Error('Recipient not accepted'),{code:'RECIPIENT_NOT_ACCEPTED'});
+      console.info('Century estimate notification accepted by SMTP');
+      return 'smtp';
+    }catch(error){
+      console.warn('Century estimate SMTP attempt failed',safeMailError(error));
+    }finally{
+      transport.close();
+    }
+  }else{
+    console.warn('Century estimate SMTP configuration unavailable; trying email API');
+  }
+
+  if(process.env.RESEND_API_KEY){
+    try{
+      const resend=new Resend(process.env.RESEND_API_KEY);
+      const response=await resend.emails.send({
+        from:process.env.RESEND_FROM||process.env.SMTP_FROM||process.env.EMAIL_FROM||'LUX Cabinets & Stones <info@luxcabistones.com>',
+        to:[recipient],replyTo:payload.email,subject,text:message
+      });
+      if(response.error||!response.data?.id) {
+        console.error('Century estimate Resend rejected the message',safeMailError(response.error));
+        throw Object.assign(new Error('Email API did not accept request'),{code:'RESEND_REJECTED'});
+      }
+      console.info('Century estimate notification accepted by Resend');
+      return 'resend';
+    }catch(error){
+      console.error('Century estimate Resend attempt failed',safeMailError(error));
+    }
+  }else{
+    console.error('Century estimate Resend configuration unavailable');
+  }
+  throw Object.assign(new Error('No provider accepted the notification'),{code:'EMAIL_DELIVERY_FAILED'});
+}
+
 export async function POST(request:NextRequest) {
   const origin=request.headers.get('origin');
   if(origin) {
@@ -51,28 +106,7 @@ export async function POST(request:NextRequest) {
     let payload;
     try{payload=validateEstimate(JSON.parse(raw));}
     catch{return NextResponse.json({success:false,message:'Check your door style, cabinet quantities and contact details.'},{status:400});}
-    const config=mailConfig();
-    if(!config){
-      console.error('Century estimate notification unavailable: SMTP is not configured');
-      return NextResponse.json({success:false,message:'Online estimate requests are temporarily unavailable. Please contact LUX by email.'},{status:503});
-    }
-    const transporter=nodemailer.createTransport({
-      host:config.host,port:config.port,secure:config.secure,
-      auth:{user:config.user,pass:config.pass},
-      connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000
-    });
-    try {
-      const result=await transporter.sendMail({
-        from:config.from,
-        to:'info@luxcabistones.com',
-        replyTo:payload.email,
-        subject:'New 21st Century Cabinetry Estimate Request',
-        text:formatEstimate(payload)
-      });
-      if(result.rejected?.length || !result.accepted?.length)throw new Error('Recipient was not accepted by SMTP');
-    } finally {
-      transporter.close();
-    }
+    await deliverCenturyEstimate(payload);
     return NextResponse.json({success:true,message:'Your estimate request was sent to LUX.'});
   } catch {
     console.error('Century estimate notification failed');
