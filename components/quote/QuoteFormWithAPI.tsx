@@ -110,7 +110,7 @@ export default function QuoteFormWithAPI({productName,productId,sku,cabinetSelec
     </fieldset>
     <div className="space-y-2">
       <label className="text-sm font-medium">Photos or drawings (optional)</label>
-      <CustomFileUploader onImagesUploaded={images=>{setUploadedImages(images);setUploadStatus('success');}} onError={()=>setUploadStatus('error')} onUploadStatusChange={uploading=>setUploadStatus(uploading ? 'uploading' : 'idle')} className="max-h-[300px]"/>
+      <CustomFileUploader onImagesUploaded={setUploadedImages} onError={()=>setUploadStatus('error')} onUploadStatusChange={uploading=>setUploadStatus(uploading ? 'uploading' : 'idle')} className="w-full min-w-0"/>
       <p className="text-xs text-gray-500">Upload project photos, measurements or PDF drawings (up to 8 files, 10 MB each).</p>
       {uploadedImages.length>0 && <p className="text-sm text-green-700">{uploadedImages.length} file(s) ready to include.</p>}
       {uploadStatus==='error' && <p className="text-sm text-red-700">A file upload failed. Retry the upload or submit without that file.</p>}

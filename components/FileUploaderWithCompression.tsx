@@ -88,6 +88,7 @@ export function FileUploaderWithCompression({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const dropAreaRef = useRef<HTMLDivElement | null>(null);
   const isMountedRef = useRef(true);
+  const lastReportedUploads = useRef('[]');
 
   // Track component mounting state
   useEffect(() => {
@@ -138,6 +139,15 @@ export function FileUploaderWithCompression({
     const isProcessing = isCompressing || isUploading;
     onUploadStatusChange?.(isProcessing);
   }, [isCompressing, isUploading, onUploadStatusChange]);
+
+  // Report the complete current attachment list, including removals and later batches.
+  useEffect(() => {
+    const uploads = files.flatMap(file => file.uploadedImage ? [file.uploadedImage] : []);
+    const serialized = JSON.stringify(uploads);
+    if (serialized === lastReportedUploads.current) return;
+    lastReportedUploads.current = serialized;
+    onImagesUploaded(uploads);
+  }, [files, onImagesUploaded]);
 
   // Handle file validation
   const validateFile = (file: File): string | null => {
@@ -253,7 +263,6 @@ export function FileUploaderWithCompression({
   // Upload files to Cloudinary
   const uploadFiles = async (filesToUpload: CompressedFile[]) => {
     setIsUploading(true);
-    const uploadedImages: UploadedImage[] = [];
 
     try {
       for (const fileObj of filesToUpload) {
@@ -299,7 +308,6 @@ export function FileUploaderWithCompression({
             );
           }
 
-          uploadedImages.push(result);
         } catch (error) {
           console.error(`Upload failed for ${fileObj.file.name}:`, error);
 
@@ -322,10 +330,6 @@ export function FileUploaderWithCompression({
         }
       }
 
-      // Notify parent component
-      if (uploadedImages.length > 0) {
-        onImagesUploaded(uploadedImages);
-      }
     } catch (error) {
       console.error('Upload process failed:', error);
       const errorMsg = error instanceof Error ? error.message : 'Upload failed';
@@ -418,7 +422,7 @@ export function FileUploaderWithCompression({
   const isProcessing = isCompressing || isUploading;
 
   return (
-    <div className={cn('space-y-4', className)}>
+    <div data-file-uploader className={cn('min-w-0 w-full space-y-3', className)}>
       {/* Drop Zone */}
       <div
         ref={dropAreaRef}
@@ -426,7 +430,7 @@ export function FileUploaderWithCompression({
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         className={cn(
-          'border-2 border-dashed rounded-lg p-6 text-center transition-colors',
+          'border-2 border-dashed rounded-lg px-4 py-3 text-center transition-colors',
           isDragging
             ? 'border-blue-500 bg-blue-50'
             : 'border-gray-300 hover:border-gray-400',
@@ -504,7 +508,7 @@ export function FileUploaderWithCompression({
       {(uploadError || compressionError) && (
         <div className="flex items-center space-x-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-800">
           <AlertCircle className="h-4 w-4 flex-shrink-0" />
-          <span className="text-sm">{uploadError || compressionError}</span>
+          <span className="min-w-0 break-words text-sm">{uploadError || compressionError}</span>
         </div>
       )}
 
@@ -525,19 +529,19 @@ export function FileUploaderWithCompression({
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div data-upload-preview-list className="max-h-48 overflow-y-auto overscroll-contain pr-1 space-y-2" role="region" aria-label="Uploaded attachments" tabIndex={0}>
             {files.map((file) => (
               <div
                 key={file.id}
-                className="relative group border rounded-lg p-3 bg-white"
+                className="flex min-w-0 items-center gap-3 border rounded-lg p-2 bg-white"
               >
                 {/* Preview */}
-                <div className="aspect-square bg-gray-100 rounded-md overflow-hidden mb-2">
+                <div className="h-16 w-16 shrink-0 bg-gray-100 rounded-md overflow-hidden">
                   {file.file.type.startsWith('image/') ? (
                     <img
                       src={file.previewUrl}
                       alt={file.file.name}
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-contain"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
@@ -547,7 +551,7 @@ export function FileUploaderWithCompression({
                 </div>
 
                 {/* File Info */}
-                <div className="space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div
                     className="text-xs font-medium truncate"
                     title={file.file.name}
@@ -606,7 +610,8 @@ export function FileUploaderWithCompression({
                 <button
                   type="button"
                   onClick={() => removeFile(file.id)}
-                  className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="shrink-0 rounded-md p-2 text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500"
+                  aria-label={'Remove ' + file.file.name}
                   disabled={isProcessing}
                 >
                   <X className="h-3 w-3" />

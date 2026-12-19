@@ -205,7 +205,7 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
         {result.confirmation==='failed'&&<p className="text-sm">A confirmation email could not be sent. Keep your quote reference.</p>}
         {result.alreadySaved&&<p className="text-sm">Email delivery status could not be confirmed for this earlier request.</p>}
         <button type="button" className="text-blue-700 underline font-semibold" onClick={()=>{setSent(false);setResult(null);setStatus('');setCustomer({name:'',email:'',phone:'',zipCode:'',notes:'',website:''});setUploadedImages([]);document.getElementById('cabinet-sizes')?.scrollIntoView({behavior:'smooth'});}}>Start another estimate</button>
-      </div>:<fieldset disabled={submitting} className="space-y-4">
+      </div>:<fieldset disabled={submitting} className="min-w-0 space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="text-sm font-medium">Full name *
           <input required minLength={2} maxLength={100} value={customer.name} onChange={e=>setCustomer(v=>({...v,name:e.target.value}))} className={inputStyle} autoComplete="name"/>
@@ -233,7 +233,7 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
       </label>
       <div className="space-y-2">
         <p className="text-sm font-medium">Project photos or cabinet drawings (optional)</p>
-        <FileUploaderWithCompression onImagesUploaded={images=>{setUploadedImages(images);setUploadError('');}} onError={()=>setUploadError('An upload failed. Retry the upload or submit without that file.')} onUploadStatusChange={setUploading} className="max-h-[300px]"/>
+        <FileUploaderWithCompression onImagesUploaded={images=>{setUploadedImages(images);setUploadError('');}} onError={()=>setUploadError('An upload failed. Retry the upload or submit without that file.')} onUploadStatusChange={setUploading} className="w-full min-w-0"/>
         {uploadedImages.length>0&&<p className="text-sm text-green-700">{uploadedImages.length} file(s) ready to include.</p>}
         {uploadError&&<p className="text-sm text-red-700">{uploadError}</p>}
       </div>
