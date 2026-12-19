@@ -125,6 +125,8 @@ try {
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
   console.log('PASS: cabinet cart refresh persistence, failure retention, honest saved notification and retry reference');
+  await goto('/cabinets/brands/21st-century?style=willow#cabinet-sizes');
+  await page.waitForFunction(()=>document.querySelector('#century-door-styles [aria-pressed="true"]')?.textContent?.includes('Willow'));
   await goto('/cabinets/brands');
   await assertSingleHeader(page);
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
