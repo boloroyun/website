@@ -112,7 +112,7 @@ try {
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2'&&document.querySelector('[data-century-cart-count]')?.textContent==='2');
-  assert.equal(await page.$('[data-century-cart-flight]').then(nodes=>nodes.length),0,'reduced motion still adds cabinet without flight');
+  assert.equal(await page.evaluate(()=>document.querySelectorAll('[data-century-cart-flight]').length),0,'reduced motion still adds cabinet without flight');
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2'&&document.querySelector('[data-cart-style-name]')?.textContent?.includes('Vista'));
