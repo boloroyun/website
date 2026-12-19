@@ -142,7 +142,8 @@ try {
   await page.setViewport({width:390,height:844});
   await assertUploadLayout();
   await page.setViewport({width:1365,height:900});
-  await page.$eval('#cabinet-estimate-contact [aria-label="Remove large-project-photo-0.jpg"]',button=>button.click());
+  // Compression may change the filename extension/name; select the first rendered attachment's actual control.
+  await page.$eval('#cabinet-estimate-contact [data-upload-preview-list] button[aria-label^="Remove "]',button=>button.click());
   await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact')?.innerText.includes('3 file(s) ready to include.'));
   await page.click('#cabinet-estimate-contact button[type="submit"]');
   await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact [role="alert"]')?.textContent?.includes('cart retained'));
