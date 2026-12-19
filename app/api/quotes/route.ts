@@ -10,7 +10,7 @@ const WINDOW = 15 * 60 * 1000;
 const attempts = new Map<string, {count:number;expires:number}>();
 function limited(key:string) {
   const now = Date.now();
-  if (attempts.size > 5000) for (const [ip,value] of attempts) if (value.expires <= now) attempts.delete(ip);
+  if (attempts.size > 5000) attempts.forEach((value,ip)=>{if(value.expires<=now) attempts.delete(ip);});
   const current = attempts.get(key);
   if (!current || current.expires <= now) { attempts.set(key,{count:1,expires:now+WINDOW}); return false; }
   return ++current.count > 10;
