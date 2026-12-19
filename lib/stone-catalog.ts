@@ -62,7 +62,7 @@ export function groupStoneCatalogByMaterial(items: StoneCatalogItem[]) {
 export function stoneQuoteHref(item: StoneCatalogItem) {
   // Use the existing product-name prefill flow; do not invent a DB product ID.
   const selectedName = [item.name, item.material, item.supplier, item.brand].filter(Boolean).join(' — ');
-  return '/quote?' + new URLSearchParams({ productName: selectedName }).toString();
+  return '/quote?' + new URLSearchParams({ productName: selectedName, category: 'Countertops', material: item.material, supplier: item.supplier, supplierLocation: item.location }).toString();
 }
 
 
