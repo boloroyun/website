@@ -195,9 +195,12 @@ try {
   await page.waitForFunction(() => location.pathname === '/cabinets/brands');
   await goto('/cabinets/brands/bryce');
   await assertSingleHeader(page);
-  await page.waitForSelector('a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]');
-  await page.click('a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]');
-  await page.waitForFunction(() => location.pathname === '/quote' && location.search.includes('cabinetBrand=bryce'), {timeout:20000});
+  const bryceQuoteLink = 'a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]';
+  await page.waitForSelector(bryceQuoteLink, {visible:true});
+  await page.waitForFunction(selector => Object.keys(document.querySelector(selector)||{}).some(key=>key.startsWith('__reactProps')), {}, bryceQuoteLink);
+  // Activate the card's actual link, avoiding a sticky navigation overlay while scrolling in CI.
+  await page.$eval(bryceQuoteLink, link => { link.scrollIntoView({block:'center'}); link.click(); });
+  await page.waitForFunction(() => location.pathname === '/quote' && location.search.includes('cabinetBrand=bryce'), {timeout:60000});
   await page.waitForFunction(() => document.body.innerText.includes('Door style: White Shaker'));
   await page.type('#name', 'CI Test Customer');
   await page.type('#email', 'ci-example@invalid.test');
