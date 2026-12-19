@@ -41,6 +41,7 @@ const assertUniformStoneCards = async page => {
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
 const captured = [];
+const capturedEstimates = [];
 const unavailableOriginal = 'https://cdn.msisurfaces.com/images/colornames/fullslab/african-rainbow-granite.jpg';
 const browserErrors = [];
 page.on('pageerror', error => browserErrors.push(String(error)));
@@ -51,6 +52,11 @@ page.on('request', async request => {
   if (request.method() === 'POST' && url === host + '/api/quotes') {
     captured.push(JSON.parse(request.postData() || '{}'));
     return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, id: 'mock-quote-only' }) });
+  }
+  if (request.method() === 'POST' && url === host + '/api/21st-century/estimate') {
+    capturedEstimates.push(JSON.parse(request.postData() || '{}'));
+    const failed=capturedEstimates.length===1;
+    return request.respond({status:failed?503:200,contentType:'application/json',body:JSON.stringify(failed?{success:false,message:'Mock email and database failure; cart retained'}:{success:true,saved:true,quoteId:'mock-cabinet-estimate',notification:'failed',confirmation:'failed'})});
   }
   if (url === unavailableOriginal) return request.respond({status: 404, body: 'mock unavailable original'});
   // Use a tiny local mock response for approved supplier image URLs; no external network calls.
@@ -96,9 +102,29 @@ try {
   assert.match(await page.$eval('#estimate-cart',el=>el.textContent),/1 cabinets/);
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2');
+  await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2'&&document.querySelector('[data-cart-style-name]')?.textContent?.includes('Vista'));
   await page.click('#estimate-cart button');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
-  console.log('PASS: 21st Century Add to Cart prompts for style, adds and updates quantities, and removes items');
+  await page.click('[data-add-century-sku="B09"]');
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='1');
+  await page.type('#cabinet-estimate-contact input[autocomplete="name"]','CI Test Customer');
+  await page.type('#cabinet-estimate-contact input[autocomplete="email"]','ci-example@invalid.test');
+  await page.type('#cabinet-estimate-contact input[autocomplete="tel"]','2025550101');
+  await page.click('#cabinet-estimate-contact button[type="submit"]');
+  await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact [role="alert"]')?.textContent?.includes('cart retained'));
+  assert.equal(await page.$eval('#estimate-cart input[aria-label="Quantity for B09"]',el=>el.value),'1','failed request leaves the cabinet cart intact');
+  await page.click('#cabinet-estimate-contact button[type="submit"]');
+  await page.waitForSelector('[data-estimate-result]');
+  assert.match(await page.$eval('[data-estimate-result]',el=>el.textContent),/mock-cabinet-estimate/);
+  assert.match(await page.$eval('[data-estimate-result]',el=>el.textContent),/notification email could not be sent/);
+  assert.equal(capturedEstimates.length,2);
+  assert.equal(capturedEstimates[0].requestId,capturedEstimates[1].requestId);
+  assert.equal(capturedEstimates[1].styleSlug,'vista');
+  assert.deepEqual(capturedEstimates[1].items,[{sku:'B09',quantity:1}]);
+  await page.reload({waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
+  console.log('PASS: cabinet cart refresh persistence, failure retention, honest saved notification and retry reference');
   await goto('/cabinets/brands');
   await assertSingleHeader(page);
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
@@ -173,6 +199,9 @@ try {
   await page.waitForFunction(() => document.body.innerText.includes('Door style: White Shaker'));
   await page.type('#name', 'CI Test Customer');
   await page.type('#email', 'ci-example@invalid.test');
+  await page.type('#phone','2025550101');
+  await page.select('#project-type','Kitchen');
+  await page.select('#quote-service','Cabinets only');
   await page.click('button[type="submit"]');
   // The isolated environment intentionally has no real database backing the
   // destination homepage. Verify the quote was sent and the form reset rather
@@ -190,9 +219,9 @@ try {
     }));
     throw new Error('Expected one mocked quote POST: ' + JSON.stringify({details,browserErrors,captured:captured.length}));
   }
-  await page.waitForFunction(() => document.querySelector('#name')?.value === '' && document.querySelector('#email')?.value === '', { timeout: 20000 });
-  assert.match(captured[0].notes, /Cabinet brand: Bryce Cabinetry/);
-  assert.match(captured[0].notes, /Door style: White Shaker/);
+  await page.waitForFunction(() => document.body.innerText.includes('Your quote request has been received'), { timeout: 20000 });
+  assert.match(captured[0].cabinetDetails, /Cabinet brand: Bryce Cabinetry/);
+  assert.match(captured[0].cabinetDetails, /Door style: White Shaker/);
   assert.equal(captured[0].email, 'ci-example@invalid.test');
 
   await page.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});

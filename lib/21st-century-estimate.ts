@@ -1,14 +1,17 @@
 import {centurySkuSet,centuryItems} from '@/lib/21st-century-catalog';
 import {cabinetBrands} from '@/lib/cabinet-brands';
+import {MAX_CART_LINES,validRequestId} from '@/lib/21st-century-cart';
+import {serviceOptions,needsZip,timelines,validateQuote,type QuoteImage} from '@/lib/quote-request';
 
 export type EstimateLine = {sku:string; quantity:number};
 export type EstimatePayload = {
   styleSlug:string; items: EstimateLine[];
   name:string; email:string; phone?:string; zipCode?:string; notes?:string;
   website?:string;
+  requestId?:string; service?:string; timeline?:string; images?:QuoteImage[];
 };
 export const centuryBrand=cabinetBrands.find(b=>b.slug==='21st-century');
-export const maxItems=60;
+export const maxItems=MAX_CART_LINES;
 export function validateEstimate(data:unknown): EstimatePayload {
   if(!data || typeof data!=='object' || Array.isArray(data)) throw new Error('Invalid request');
   const o=data as Record<string,unknown>;
@@ -22,6 +25,15 @@ export function validateEstimate(data:unknown): EstimatePayload {
   const name=text('name',100), email=text('email',254), phone=text('phone',40), zipCode=text('zipCode',20), notes=text('notes',2000), website=text('website',200);
   if(name.length<2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter your name and valid email');
   if(website) throw new Error('Invalid request');
+  const modern=o.formVersion===2;
+  const requestId=text('requestId',36),service=text('service',100),timeline=text('timeline',80);
+  if((modern||requestId)&&!validRequestId(requestId)) throw new Error('Invalid request reference');
+  if((modern||service)&&!serviceOptions('Cabinets').includes(service)) throw new Error('Select the services needed');
+  if(timeline&&!timelines.includes(timeline as typeof timelines[number])) throw new Error('Invalid timeline');
+  const digits=phone.replace(/\D/g,'');
+  if(modern&&(digits.length<7||digits.length>15)) throw new Error('Enter a valid phone number');
+  if(modern&&(needsZip(service)||zipCode)&&!/^\d{5}(?:-\d{4})?$/.test(zipCode)) throw new Error('Enter a valid project ZIP code');
+  const images=validateQuote({name,email,images:o.images??[]}).images;
   if(!Array.isArray(o.items)||o.items.length<1||o.items.length>maxItems) throw new Error('Add between 1 and 60 cabinet items');
   const seen=new Set<string>();
   const items=o.items.map((v)=>{
@@ -33,7 +45,7 @@ export function validateEstimate(data:unknown): EstimatePayload {
     seen.add(item.sku);
     return {sku:item.sku, quantity:Number(item.quantity)};
   });
-  return {styleSlug,items,name,email,phone,zipCode,notes};
+  return {styleSlug,items,name,email,phone,zipCode,notes,requestId:requestId||undefined,service:service||undefined,timeline:timeline||undefined,images};
 }
 export function formatEstimate(payload:EstimatePayload) {
   const style=centuryBrand?.styles.find(s=>s.slug===payload.styleSlug);
@@ -48,8 +60,12 @@ export function formatEstimate(payload:EstimatePayload) {
     'Email: '+payload.email,
     'Phone: '+(payload.phone||'Not provided'),
     'ZIP: '+(payload.zipCode||'Not provided'),
+    'Services: '+(payload.service||'Not specified'),
+    'Timeline: '+(payload.timeline||'Not specified'),
+    'Total pieces: '+payload.items.reduce((sum,line)=>sum+line.quantity,0),
     '', 'Selected cabinets:',lines,'',
     'Additional notes: '+(payload.notes||'None'),
+    ...(payload.images?.length?['','Uploaded files:',...payload.images.map((image,i)=>(i+1)+'. '+(image.originalName||'Project file')+': '+image.secureUrl)]:[]),
     '', 'Verify cabinet size, style compatibility and availability before estimating.',
     'No public pricing supplied.'
   ].join('\n');
