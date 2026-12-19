@@ -93,6 +93,14 @@ try {
   await page.evaluate(() => [...document.querySelectorAll('#century-door-styles button')].find(el => el.textContent.includes('Vista'))?.click());
   await page.waitForFunction(() => document.querySelector('#estimate-cart [data-cart-style-name]')?.textContent?.includes('Vista'));
   assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]', img => img.src.includes('/images/cabinets/21st-century/vista.') && img.complete && img.naturalWidth > 0), 'changing the chosen door style updates the cart photo to Vista');
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='1');
+  assert.match(await page.$eval('#estimate-cart [data-cart-style-name]',el=>el.textContent),/Vista/,'selected style is saved across refresh');
+  assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]',img=>img.src.includes('/images/cabinets/21st-century/vista.') && img.complete && img.naturalWidth>0),'selected image persists after refresh');
+  const emailDraft=await page.$eval('[data-century-email-draft]',el=>el.href);
+  assert.ok(emailDraft.startsWith('mailto:info@luxcabistones.com?') && decodeURIComponent(emailDraft).includes('B09 x 1') && decodeURIComponent(emailDraft).includes('Vista'),'manual email includes selected style and cart');
+  console.log('PASS: cabinet cart persists across refresh, selected door photo restored, and manual email draft preserves SKUs');
+
   assert.match(await page.$eval('#estimate-cart',el=>el.textContent),/1 cabinets/);
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2');
