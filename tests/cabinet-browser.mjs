@@ -42,6 +42,7 @@ const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', 
 const page = await browser.newPage();
 const captured = [];
 const capturedEstimates = [];
+let mockUploadCount = 0;
 const unavailableOriginal = 'https://cdn.msisurfaces.com/images/colornames/fullslab/african-rainbow-granite.jpg';
 const browserErrors = [];
 page.on('pageerror', error => browserErrors.push(String(error)));
@@ -57,6 +58,10 @@ page.on('request', async request => {
     capturedEstimates.push(JSON.parse(request.postData() || '{}'));
     const failed=capturedEstimates.length===1;
     return request.respond({status:failed?503:200,contentType:'application/json',body:JSON.stringify(failed?{success:false,message:'Mock email and database failure; cart retained'}:{success:true,saved:true,quoteId:'mock-cabinet-estimate',notification:'failed',confirmation:'failed'})});
+  }
+  if (request.method() === 'POST' && url === host + '/api/uploads/sign') {
+    mockUploadCount++;
+    return request.respond({status:200,contentType:'application/json',body:JSON.stringify({publicId:'ci-upload-'+mockUploadCount,secureUrl:'https://res.cloudinary.com/lux-test/image/upload/ci-upload-'+mockUploadCount+'.jpg',width:1920,height:1440})});
   }
   if (url === unavailableOriginal) return request.respond({status: 404, body: 'mock unavailable original'});
   // Use a tiny local mock response for approved supplier image URLs; no external network calls.
@@ -111,6 +116,35 @@ try {
   await page.type('#cabinet-estimate-contact input[autocomplete="name"]','CI Test Customer');
   await page.type('#cabinet-estimate-contact input[autocomplete="email"]','ci-example@invalid.test');
   await page.type('#cabinet-estimate-contact input[autocomplete="tel"]','2025550101');
+  // Simulate several high-resolution project photos without sending real files.
+  await page.evaluate(async () => {
+    const canvas=document.createElement('canvas');
+    canvas.width=1800; canvas.height=2200;
+    const ctx=canvas.getContext('2d'); ctx.fillStyle='#d4c2a5'; ctx.fillRect(0,0,1800,2200);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
+    const data=new DataTransfer();
+    for(let i=0;i<4;i++) data.items.add(new File([blob],'large-project-photo-'+i+'.jpg',{type:'image/jpeg'}));
+    const input=document.querySelector('#cabinet-estimate-contact input[type="file"]');
+    input.files=data.files; input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact')?.innerText.includes('4 file(s) ready to include.')&& !document.querySelector('#cabinet-estimate-contact button[type="submit"]')?.disabled,{timeout:30000});
+  const assertUploadLayout=async()=>{
+    const layout=await page.evaluate(()=>{
+      const form=document.querySelector('#cabinet-estimate-contact'), uploader=form.querySelector('[data-file-uploader]'), list=form.querySelector('[data-upload-preview-list]'), submit=form.querySelector('button[type="submit"]');
+      const img=list.querySelector('img'), listBox=list.getBoundingClientRect(), submitBox=submit.getBoundingClientRect(), uploaderBox=uploader.getBoundingClientRect();
+      submit.scrollIntoView({block:'center'});
+      const box=submit.getBoundingClientRect(), hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+      return {listHeight:listBox.height,scrollable:list.scrollHeight>list.clientHeight,thumbWidth:img.getBoundingClientRect().width,thumbHeight:img.getBoundingClientRect().height,belowUploader:submitBox.top>=uploaderBox.bottom,clickable:hit===submit||submit.contains(hit)};
+    });
+    assert.ok(layout.listHeight<=193&&layout.scrollable&&layout.thumbWidth<=65&&layout.thumbHeight<=65&&layout.belowUploader&&layout.clickable, 'large uploads are compact and cannot obscure submit: '+JSON.stringify(layout));
+  };
+  await assertUploadLayout();
+  await page.setViewport({width:390,height:844});
+  await assertUploadLayout();
+  await page.setViewport({width:1365,height:900});
+  // Compression may change the filename extension/name; select the first rendered attachment's actual control.
+  await page.$eval('#cabinet-estimate-contact [data-upload-preview-list] button[aria-label^="Remove "]',button=>button.click());
+  await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact')?.innerText.includes('3 file(s) ready to include.'));
   await page.click('#cabinet-estimate-contact button[type="submit"]');
   await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact [role="alert"]')?.textContent?.includes('cart retained'));
   assert.equal(await page.$eval('#estimate-cart input[aria-label="Quantity for B09"]',el=>el.value),'1','failed request leaves the cabinet cart intact');
@@ -121,6 +155,8 @@ try {
   assert.equal(capturedEstimates.length,2);
   assert.equal(capturedEstimates[0].requestId,capturedEstimates[1].requestId);
   assert.equal(capturedEstimates[1].styleSlug,'vista');
+  assert.equal(capturedEstimates[1].images.length,3,'removed images are not included in the request');
+  assert.equal(mockUploadCount,4,'all four large photos uploaded using the mock');
   assert.deepEqual(capturedEstimates[1].items,[{sku:'B09',quantity:1}]);
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
