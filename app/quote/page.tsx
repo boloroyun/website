@@ -29,6 +29,10 @@ export default function QuotePage() {
           productName={selectedName || undefined}
           productId={productId || undefined}
           sku={sku || undefined}
+          initialCategory={searchParams.get('category') || undefined}
+          material={searchParams.get('material') || undefined}
+          supplier={searchParams.get('supplier') || undefined}
+          supplierLocation={searchParams.get('supplierLocation') || undefined}
         />
       </div>
     </main>

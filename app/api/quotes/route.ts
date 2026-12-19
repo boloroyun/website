@@ -1,265 +1,89 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { storePendingQuote } from '@/lib/quote-fallback';
-import { sendQuoteRequestEmails, QuoteRequestData } from '@/lib/mail';
-import * as loggerModule from '@/lib/logger';
+import { getPrismaClient } from '@/lib/mongodb';
+import { validateQuote, formatQuote, type QuoteInput } from '@/lib/quote-request';
+import { deliverQuoteMail, QUOTE_RECIPIENT } from '@/lib/quote-delivery';
 
-// Create a basic logger that won't throw errors
-const logger = {
-  debug: (...args: any[]) => console.log(...args),
-  error: (...args: any[]) => console.error(...args),
-  info: (...args: any[]) => console.log(...args),
-  warn: (...args: any[]) => console.warn(...args),
-};
-
-/**
- * Helper function to send quote data to the admin API
- */
-async function sendToAdminApi(
-  adminApiBase: string,
-  quoteData: any
-): Promise<boolean> {
-  logger.debug(
-    `📝 Quote API: Sending request to ${adminApiBase}/api/quotes/submit`
-  );
-
-  // Add timeout to the fetch request
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 second timeout
-
-  try {
-    // Uncommented original code to properly send quotes to admin API
-    clearTimeout(timeoutId);
-
-    // Try the quote-requests endpoint first, then fall back to others
-    const endpoints = [
-      `${adminApiBase}/api/quote-requests`,
-      `${adminApiBase}/api/quotes/submit`,
-      `${adminApiBase}/api/quotes`,
-    ];
-
-    let response = null;
-    let successEndpoint = null;
-
-    // Try each endpoint until one succeeds
-    for (const endpoint of endpoints) {
-      try {
-        logger.debug(`📝 Quote API: Trying endpoint ${endpoint}`);
-
-        // Try different HTTP methods since some servers might expect different methods
-        const methods = ['POST', 'PUT'];
-
-        for (const method of methods) {
-          try {
-            logger.debug(
-              `📝 Quote API: Trying ${method} request to ${endpoint}`
-            );
-
-            response = await fetch(endpoint, {
-              method,
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Source': 'website-quote-request',
-                'X-Api-Key': process.env.ADMIN_API_KEY || '',
-                Accept: 'application/json',
-              },
-              body: JSON.stringify(quoteData),
-              signal: controller.signal,
-            });
-
-            // If we got a successful response, break out of the loop
-            if (response && response.ok) {
-              successEndpoint = endpoint;
-              break;
-            }
-
-            logger.debug(
-              `📝 Quote API: ${method} request to ${endpoint} failed with status ${response?.status}`
-            );
-          } catch (methodError: any) {
-            logger.debug(
-              `📝 Quote API: Error with ${method} request to ${endpoint}: ${
-                methodError instanceof Error ? methodError.message : methodError
-              }`
-            );
-          }
-        }
-
-        if (successEndpoint) {
-          break;
-        }
-      } catch (endpointError: any) {
-        logger.debug(
-          `📝 Quote API: Error with endpoint ${endpoint}: ${
-            endpointError instanceof Error
-              ? endpointError.message
-              : endpointError
-          }`
-        );
-      }
-    }
-
-    clearTimeout(timeoutId);
-
-    if (!successEndpoint) {
-      logger.debug(`📝 Quote API: All endpoints failed`);
-      return false;
-    }
-
-    logger.debug(
-      `📝 Quote API: Successfully submitted quote to ${successEndpoint}`
-    );
-    return true;
-    // End of original code
-  } catch (error: any) {
-    clearTimeout(timeoutId);
-    logger.error('📝 Quote API: Error submitting quote:', error);
-    return false;
-  }
+export const runtime = 'nodejs';
+export const maxDuration = 60;
+const MAX_BODY = 40000;
+const WINDOW = 15 * 60 * 1000;
+const attempts = new Map<string, {count:number;expires:number}>();
+function limited(key:string) {
+  const now = Date.now();
+  if (attempts.size > 5000) for (const [ip,value] of attempts) if (value.expires <= now) attempts.delete(ip);
+  const current = attempts.get(key);
+  if (!current || current.expires <= now) { attempts.set(key,{count:1,expires:now+WINDOW}); return false; }
+  return ++current.count > 10;
 }
 
-/**
- * Handles quote request submissions
- */
+async function saveQuote(input: QuoteInput) {
+  const prisma = getPrismaClient();
+  // Persist directly in the existing quote collection, with uploaded file records.
+  // Do not rely on an HTTP call back into our own website or write a second copy.
+  return prisma.quoteRequest.create({
+    data: {
+      customerName: input.name, email: input.email, phone: input.phone || null,
+      zip: input.zipCode || null, productName: input.productName || null,
+      productId: /^[0-9a-f]{24}$/i.test(input.productId) ? input.productId : null,
+      sku: input.sku || null, material: input.material || null,
+      dimensions: input.dimensions || null, notes: input.notes || null, status:'NEW',
+      ...(input.images.length ? {images: {create: input.images}} : {}),
+    },
+    select: {id:true},
+  });
+}
+
 export async function POST(request: NextRequest) {
+  const ip = (request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim().slice(0,80);
+  if (limited(ip)) return NextResponse.json({success:false,message:'Too many requests. Please contact us directly.'},{status:429});
+  let payload: QuoteInput;
   try {
-    // Parse the incoming request body
-    const requestData = await request.json();
-
-    // Validate the request
-    const requiredFields = ['email', 'name'];
-    for (const field of requiredFields) {
-      if (!requestData[field]) {
-        return NextResponse.json(
-          {
-            success: false,
-            message: `${field} is required`,
-          },
-          { status: 400 }
-        );
-      }
-    }
-
-    // Record the quote request in our database (always do this first)
-    // This ensures we have a copy even if external systems fail
-    let savedQuote = null;
-    let dbRetryCount = 0;
-    const maxDbRetries = 3;
-
-    while (dbRetryCount < maxDbRetries) {
-      try {
-        logger.debug(
-          `📝 Quote API: Storing quote in database (attempt ${dbRetryCount + 1}/${maxDbRetries})`
-        );
-
-        const fallbackResponse = await fetch(
-          new URL(
-            '/api/quotes/fallback-create',
-            process.env.NEXTAUTH_URL || 'http://localhost:3000'
-          ),
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(requestData),
-            // Add timeout to the fetch request
-            signal: AbortSignal.timeout(8000), // 8 second timeout
-          }
-        );
-
-        if (fallbackResponse.ok) {
-          savedQuote = await fallbackResponse.json();
-          logger.debug('📝 Quote API: Successfully stored quote in database');
-          break; // Success, exit the retry loop
-        } else {
-          const errorText = await fallbackResponse
-            .text()
-            .catch(() => 'No error details');
-          logger.error(
-            `📝 Quote API: Failed to store quote in database. Status: ${fallbackResponse.status}, Error: ${errorText}`
-          );
-
-          // Only retry on server errors (5xx), not client errors (4xx)
-          if (fallbackResponse.status < 500) {
-            break;
-          }
-        }
-      } catch (dbError) {
-        logger.error('📝 Quote API: Error storing quote in database:', dbError);
-      }
-
-      // Increment retry count and wait before retrying
-      dbRetryCount++;
-      if (dbRetryCount < maxDbRetries) {
-        const delay = dbRetryCount * 1000; // Increase delay with each retry
-        logger.debug(
-          `📝 Quote API: Retrying database storage in ${delay}ms...`
-        );
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
-
-    if (!savedQuote) {
-      logger.error(
-        `📝 Quote API: Failed to store quote in database after ${maxDbRetries} attempts`
-      );
-    }
-
-    // Try sending to the admin API if configured
-    let adminApiSuccess = false;
-    if (process.env.NEXT_PUBLIC_ADMIN_API_BASE) {
-      logger.debug(
-        `📝 Quote API: Sending to admin API at ${process.env.NEXT_PUBLIC_ADMIN_API_BASE}`
-      );
-      adminApiSuccess = await sendToAdminApi(
-        process.env.NEXT_PUBLIC_ADMIN_API_BASE,
-        requestData
-      );
-    } else {
-      logger.error('📝 Quote API: NEXT_PUBLIC_ADMIN_API_BASE not configured');
-    }
-
-    // Send email notification (for non-spam requests) if configured
-    try {
-      // Prepare data for email notification
-      const emailData: QuoteRequestData = {
-        name: requestData.name || 'Unknown',
-        email: requestData.email,
-        phone: requestData.phone || 'Not provided',
-        productId: requestData.productId || 'unknown-product',
-        productName: requestData.productName || 'Not specified',
-        notes: requestData.notes || 'Not provided',
-        timestamp: new Date().toISOString(),
-        quoteId: savedQuote?.quoteId || 'Unknown',
-      };
-
-      // Send both customer confirmation and company notification emails
-      await sendQuoteRequestEmails(emailData, 'info@luxcabistones.com');
-      logger.debug('📝 Quote API: Email notification sent successfully');
-    } catch (emailError) {
-      logger.error(
-        '📝 Quote API: Error sending email notification:',
-        emailError
-      );
-    }
-
-    // Return success response with the quote ID
-    return NextResponse.json({
-      success: true,
-      message: 'Quote request submitted successfully',
-      quoteId: savedQuote?.quoteId || null,
-      apiStatus: adminApiSuccess ? 'success' : 'fallback',
-    });
+    if (!request.headers.get('content-type')?.includes('application/json')) return NextResponse.json({success:false,message:'Expected JSON.'},{status:415});
+    if (Number(request.headers.get('content-length') || 0) > MAX_BODY) return NextResponse.json({success:false,message:'Request is too large.'},{status:413});
+    const body = await request.text();
+    if (body.length > MAX_BODY) return NextResponse.json({success:false,message:'Request is too large.'},{status:413});
+    payload = validateQuote(JSON.parse(body));
   } catch (error) {
-    logger.error('📝 Quote API: Error processing quote request:', error);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          error instanceof Error ? error.message : 'An unknown error occurred',
-      },
-      { status: 500 }
-    );
+    const message = error instanceof SyntaxError ? 'Invalid request.' : error instanceof Error ? error.message : 'Check the quote details.';
+    return NextResponse.json({success:false,message},{status:400});
   }
+  let quoteId: string | undefined;
+  try {
+    quoteId = (await saveQuote(payload)).id;
+    console.info('Quote saved to database');
+  } catch {
+    console.error('Quote database storage failed');
+  }
+
+  const details = formatQuote(payload, quoteId);
+  const product = (payload.productName || 'General request').replace(/[\r\n]/g,' ').slice(0,150);
+  const businessDelivery = await deliverQuoteMail({
+    to: QUOTE_RECIPIENT, replyTo: payload.email,
+    subject: 'New Quote Request: ' + product,
+    text: 'A new quote request was submitted on luxcabistones.com.\n\n' + details,
+  });
+  if (!businessDelivery) console.error('Quote business notification failed', {saved:!!quoteId});
+  else console.info('Quote business notification accepted', {provider:businessDelivery});
+
+  if (!quoteId && !businessDelivery) {
+    return NextResponse.json({success:false,message:'We could not save or email your request. Your details are still in the form. Please try again or email info@luxcabistones.com.'},{status:503});
+  }
+  const customerDelivery = await deliverQuoteMail({
+    to:payload.email, replyTo:QUOTE_RECIPIENT,
+    subject:'Quote Request Received - LUX Cabinets & Stones',
+    text:'Thank you for contacting LUX Cabinets & Stones. Your request has been received. Our team will review your project and provide a personalized quote.\n\n' + details + '\n\nQuestions? Email info@luxcabistones.com.',
+  });
+  if (!customerDelivery) console.warn('Quote customer confirmation failed');
+  else console.info('Quote customer confirmation accepted', {provider:customerDelivery});
+
+  return NextResponse.json({
+    success:true,
+    message: quoteId ? 'Your quote request has been saved.' : 'Your quote request was accepted by our email service.',
+    quoteId:quoteId || null,
+    saved:!!quoteId,
+    notification: businessDelivery ? 'accepted' : 'failed',
+    confirmation: customerDelivery ? 'accepted' : 'failed',
+    // Retain compatibility with the original endpoint's status field.
+    apiStatus: quoteId ? 'success' : 'fallback',
+  });
 }
