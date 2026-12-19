@@ -1,6 +1,7 @@
 'use client';
 
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {ShoppingCart} from 'lucide-react';
 import {FileUploaderWithCompression, type UploadedImage} from '@/components/FileUploaderWithCompression';
 import {CART_STORAGE_KEY,MAX_CART_LINES,readCabinetDraft,addCabinetLine,validCenturyStyle,exportCabinetCsv} from '@/lib/21st-century-cart';
 import {serviceOptions,needsZip,timelines} from '@/lib/quote-request';
@@ -36,6 +37,58 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
   const [sent,setSent]=useState(false);
   const [error,setError]=useState('');
   const [status,setStatus]=useState('');
+  const [pickerVisible,setPickerVisible]=useState(false);
+  const pickerRef=useRef<HTMLDivElement>(null);
+  const cartTargetRef=useRef<HTMLAnchorElement>(null);
+  const activeFlights=useRef(new Set<HTMLElement>());
+  // Keep the destination on screen while browsing even a very long cabinet list.
+  useEffect(()=>{
+    const picker=pickerRef.current;
+    if(!picker)return;
+    if(typeof IntersectionObserver==='undefined'){setPickerVisible(true);return;}
+    const observer=new IntersectionObserver(([entry])=>setPickerVisible(entry.isIntersecting),{threshold:0});
+    observer.observe(picker);
+    return ()=>observer.disconnect();
+  },[]);
+  useEffect(()=>{
+    const flights=activeFlights.current;
+    return ()=>{flights.forEach(node=>{node.getAnimations?.().forEach(animation=>animation.cancel());node.remove();});flights.clear();};
+  },[]);
+  const flyToCart=(source:HTMLButtonElement,sku:string,qty:number,image?:string)=>{
+    if(typeof window==='undefined'||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const target=cartTargetRef.current;
+    if(!target||typeof source.animate!=='function')return;
+    const from=source.getBoundingClientRect(),to=target.getBoundingClientRect();
+    if(from.bottom<=0||from.top>=window.innerHeight||from.right<=0||from.left>=window.innerWidth||!to.width)return;
+    setPickerVisible(true);
+    const flight=document.createElement('div');
+    flight.dataset.centuryCartFlight=sku;
+    flight.setAttribute('aria-hidden','true');
+    flight.className='fixed z-[70] pointer-events-none flex flex-col items-center justify-center gap-1 bg-white border-2 border-blue-600 rounded-lg shadow-xl p-1 text-blue-900 text-xs font-semibold';
+    const width=80,height=76;
+    const x=from.left+from.width/2-width/2,y=from.top+from.height/2-height/2;
+    const dx=to.left+to.width/2-(x+width/2),dy=to.top+to.height/2-(y+height/2);
+    Object.assign(flight.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px',willChange:'transform, opacity'});
+    if(image){
+      const photo=document.createElement('img');photo.src=image;photo.alt='';photo.className='h-11 w-full object-contain rounded';flight.appendChild(photo);
+    }
+    const label=document.createElement('span');label.textContent=sku+(qty>1?' ×'+qty:'');flight.appendChild(label);
+    // Decorative animation only, never delay the actual cart update or capture clicks.
+    document.body.appendChild(flight);
+    const flights=activeFlights.current;
+    if(flights.size>=5){const oldest=Array.from(flights)[0];oldest.getAnimations().forEach(animation=>animation.cancel());oldest.remove();flights.delete(oldest);}
+    flights.add(flight);
+    try{
+      const animation=flight.animate([
+        {transform:'translate(0px, 0px) scale(1)',opacity:1},
+        {transform:'translate('+dx*.46+'px, '+(dy*.40-26)+'px) scale(.78)',opacity:.95,offset:.48},
+        {transform:'translate('+dx+'px, '+dy+'px) scale(.16)',opacity:.25}
+      ],{duration:650,easing:'cubic-bezier(.22,.75,.35,1)',fill:'forwards'});
+      const cleanup=()=>{flight.remove();flights.delete(flight);};
+      animation.onfinish=()=>{cleanup();if(target.isConnected&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)target.animate([{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}],{duration:230,easing:'ease-out'});};
+      animation.oncancel=cleanup;
+    }catch{flight.remove();flights.delete(flight);}
+  };
   // Restore the cart before saving anything. Contact details are never stored locally.
   useEffect(()=>{
     try{
@@ -66,7 +119,7 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
   },[category,search]);
   const total=cart.reduce((sum,line)=>sum+line.quantity,0);
   const selected=styles.find(s=>s.slug===style);
-  const addToCart=(sku:string)=>{
+  const addToCart=(sku:string,source:HTMLButtonElement)=>{
     if(submitting)return;
     setError('');
     if(!style){setError('Please select a door style above, then add this cabinet.');setStatus('');document.getElementById('century-door-styles')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
@@ -76,6 +129,7 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
     if(line&&line.quantity+qty>99){setError('The maximum quantity for each cabinet code is 99.');return;}
     if(!line&&cart.length>=maxCartLines){setError('Your cart can contain up to 60 different cabinet codes.');return;}
     setCart(current=>addCabinetLine(current,sku,qty));
+    flyToCart(source,sku,qty,selected?.image);
     setSent(false);setResult(null);
     setStatus('Added '+sku+' to your estimate cart.');
   };
@@ -124,7 +178,12 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
       </div>
       {selected?<p className="text-sm font-medium text-blue-800 mt-3" aria-live="polite">Selected: {selected.name} ({selected.code}) — applies to every cabinet in this cart.</p>:<p className="text-sm font-medium text-amber-700 mt-3">Choose a door style to add cabinet sizes to your estimate cart.</p>}
     </div>
-    <div className="rounded-xl border bg-white p-5 mb-7">
+    <div ref={pickerRef} className="rounded-xl border bg-white p-5 mb-7">
+      <a ref={cartTargetRef} href="#estimate-cart" data-century-cart-target aria-label={'View estimate cart, '+total+' cabinets'} aria-hidden={!pickerVisible} tabIndex={pickerVisible?0:-1}
+        className={'fixed left-4 bottom-5 z-40 flex items-center gap-2 rounded-full bg-blue-700 px-4 py-3 text-white shadow-lg border border-blue-500 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 transition-opacity motion-reduce:transition-none '+(pickerVisible?'opacity-100':'opacity-0 pointer-events-none')}>
+        <ShoppingCart className="w-5 h-5 flex-none" aria-hidden="true"/>
+        <span>Estimate Cart</span><span data-century-cart-count className="rounded-full bg-white text-blue-800 min-w-6 h-6 px-1.5 flex items-center justify-center font-bold">{total}</span>
+      </a>
       <h3 className="font-semibold text-xl mb-3">2. Select cabinet sizes and quantities</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
         <label className="text-sm font-medium">Search cabinet code or size
@@ -156,7 +215,7 @@ export default function CenturyProductBrowser({initialStyle}: {initialStyle?:str
               <input type="number" min={1} max={99} step={1} disabled={submitting} value={quantities[item.sku]??1} onChange={e=>setQuantities(v=>({...v,[item.sku]:Number(e.target.value)}))} className="block w-20 rounded border px-2 py-2 text-base"/>
             </label>
             <button type="button" disabled={submitting||(cart.length>=maxCartLines&&!cart.some(line=>line.sku===item.sku))}
-              onClick={()=>addToCart(item.sku)}
+              onClick={e=>addToCart(item.sku,e.currentTarget)}
               data-add-century-sku={item.sku} className="mt-4 flex-1 rounded-lg bg-blue-700 text-white px-3 py-2 text-sm font-semibold disabled:opacity-40 hover:bg-blue-800">Add to Cart</button>
           </div>
         </div>)}
