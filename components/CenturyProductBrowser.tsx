@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo,useState} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
 import {centuryCategories,centuryItems,type CenturyCategory} from '@/lib/21st-century-catalog';
 import {cabinetBrands} from '@/lib/cabinet-brands';
@@ -10,6 +10,7 @@ const brand=cabinetBrands.find(item=>item.slug==='21st-century');
 const styles=brand?.styles??[];
 const stylePhotos=Object.fromEntries(styles.map(style=>[style.slug,style.image]));
 const maxCartLines=60;
+const cartStorageKey='lux_21st_century_estimate_cart_v1';
 
 export default function CenturyProductBrowser(){
   const [category,setCategory]=useState<CenturyCategory|'All'>('All');
@@ -23,6 +24,63 @@ export default function CenturyProductBrowser(){
   const [sent,setSent]=useState(false);
   const [error,setError]=useState('');
   const [status,setStatus]=useState('');
+  const [restored,setRestored]=useState(false);
+  useEffect(()=>{
+    try{
+      const raw=window.localStorage.getItem(cartStorageKey);
+      if(raw){
+        const saved=JSON.parse(raw) as {style?:unknown;cart?:unknown};
+        if(typeof saved.style==='string'&&styles.some(option=>option.slug===saved.style))setStyle(saved.style);
+        if(Array.isArray(saved.cart)){
+          const unique=new Set<string>();
+          const valid:CartLine[]=[];
+          for(const item of saved.cart){
+            if(!item||typeof item.sku!=='string'||!centuryItems.some(product=>product.sku===item.sku)||
+              !Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99||unique.has(item.sku))continue;
+            unique.add(item.sku);valid.push({sku:item.sku,quantity:item.quantity});
+            if(valid.length>=maxCartLines)break;
+          }
+          setCart(valid);
+        }
+      }
+    }catch{
+      // Private browsing or an outdated saved draft must not break the quote page.
+    }finally{setRestored(true);}
+  },[]);
+  useEffect(()=>{
+    if(!restored)return;
+    try{
+      window.localStorage.setItem(cartStorageKey,JSON.stringify({style,cart}));
+    }catch{
+      // Browsers that block local storage still allow the current in-memory cart.
+    }
+  },[restored,style,cart]);
+  const estimateText=()=>{
+    const door=styles.find(option=>option.slug===style);
+    const products=cart.map((item,index)=>{
+      const product=centuryItems.find(p=>p.sku===item.sku);
+      return (index+1)+'. '+item.sku+' x '+item.quantity+' - '+(product?.label||'Cabinet');
+    });
+    return ['21st Century Cabinetry estimate request',
+      'Door style: '+(door?.name||'Not selected')+(door?.code?' ('+door.code+')':''),
+      'Name: '+(customer.name||'Not provided'),
+      'Email: '+(customer.email||'Not provided'),
+      'Phone: '+(customer.phone||'Not provided'),
+      'ZIP: '+(customer.zipCode||'Not provided'),
+      '',...products,'','Project notes: '+(customer.notes||'None')].join('\n');
+  };
+  const draftHref=()=>{
+    const subject='21st Century Cabinetry Estimate Request';
+    return 'mailto:info@luxcabistones.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(estimateText());
+  };
+  const copyDraft=async()=>{
+    try{
+      await navigator.clipboard.writeText(estimateText());
+      setStatus('Estimate request copied. Paste it into your email to info@luxcabistones.com.');
+    }catch{
+      setError('Copy is not available in this browser. Use Open Email Draft instead.');
+    }
+  };
   const matching=useMemo(()=>{
     const q=search.trim().toLowerCase();
     return centuryItems.filter(item=>(category==='All'||category===item.category)
@@ -61,7 +119,7 @@ export default function CenturyProductBrowser(){
       if(!response.ok||!result.success)throw new Error(result.message||'Could not send the estimate request.');
       setSent(true);setCart([]);
       setStatus('Your estimate request has been sent to LUX. We will contact you after reviewing the cabinet list.');
-    }catch(e){setError(e instanceof Error?e.message:'Could not send the estimate request.');}
+    }catch(e){setError('Automatic email is unavailable. Your cabinet cart is saved in this browser. Use Open Email Draft below and press Send in your email app, or copy the request.');}
     finally{setSubmitting(false);}
   };
   const inputStyle='mt-2 w-full border border-gray-300 rounded-lg px-3 py-3 bg-white focus:ring-2 focus:ring-blue-600';
@@ -148,7 +206,7 @@ export default function CenturyProductBrowser(){
     </div>
     <form onSubmit={submit} className="bg-white border rounded-xl p-5 space-y-4">
       <h3 className="font-semibold text-xl">4. Send your estimate request</h3>
-      <p className="text-sm text-gray-600">The full cart will be emailed to LUX Cabinets & Stones. No order or payment is placed.</p>
+      <p className="text-sm text-gray-600">Automatic email will send the full cart to LUX when available. Cabinet selections are saved in this browser after refresh. No order or payment is placed.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <label className="text-sm font-medium">Full name *
           <input required minLength={2} maxLength={100} value={customer.name} onChange={e=>setCustomer(v=>({...v,name:e.target.value}))} className={inputStyle} autoComplete="name"/>
@@ -172,7 +230,15 @@ export default function CenturyProductBrowser(){
       <button type="submit" disabled={submitting||!style||cart.length===0} className="w-full sm:w-auto px-8 py-3 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 disabled:opacity-50">
         {submitting?'Sending…':'Request My Estimate'}
       </button>
-      <p className="text-xs text-gray-500">LUX will review sizes and style availability. Customers receive no automatic price calculation.</p>
+      <div className="rounded-lg border bg-gray-50 p-4 space-y-2" data-estimate-email-recovery>
+        <p className="text-sm font-semibold text-gray-900">Other ways to send your cabinet list</p>
+        <p className="text-xs text-gray-600">If automatic email fails, these options keep your selected style, cabinet codes and quantities. Open Email Draft starts your email program; you still need to press Send there.</p>
+        <div className="flex flex-wrap gap-3">
+          <a href={cart.length&&style?draftHref():undefined} aria-disabled={!cart.length||!style} onClick={event=>{if(!cart.length||!style)event.preventDefault();}} className={'inline-flex rounded-lg px-4 py-3 text-sm font-semibold '+(cart.length&&style?'bg-blue-700 text-white hover:bg-blue-800':'bg-gray-200 text-gray-500')} data-century-email-draft>Open Email Draft</a>
+          <button type="button" disabled={!cart.length||!style} onClick={copyDraft} className="rounded-lg border border-blue-700 px-4 py-3 text-sm font-semibold text-blue-700 disabled:opacity-40" data-century-copy-request>Copy Estimate Request</button>
+        </div>
+      </div>
+      <p className="text-xs text-gray-500">Only the door style, cabinet codes and quantities are saved locally; contact information is not stored on your device by this form. LUX will review sizes and style availability. Customers receive no automatic price calculation.</p>
       <p className="text-xs text-gray-500">Need help? <Link className="underline text-blue-700" href="/contact">Contact LUX</Link>.</p>
     </form>
   </section>;
