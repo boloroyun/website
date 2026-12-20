@@ -165,6 +165,8 @@ try {
     });
     assert.ok(layout.listHeight<=193&&layout.scrollable&&layout.thumbWidth<=65&&layout.thumbHeight<=65&&layout.belowUploader&&layout.clickable, 'large uploads are compact and cannot obscure submit: '+JSON.stringify(layout));
   };
+  assert.equal(mockUploadCount,0,'preparation did not call the signed upload endpoint');
+  assert.equal(capturedMixed.length,0,'private photos are not transmitted until form submission');
   await assertUploadLayout();
   await page.setViewport({width:390,height:844});
   await assertUploadLayout();
@@ -182,8 +184,11 @@ try {
   assert.equal(capturedMixed.length,2);
   assert.equal(capturedMixed[0].requestId,capturedMixed[1].requestId);
   assert.equal(capturedMixed[1].items[0].styleSlug,'vista');
-  assert.equal(capturedMixed[1].images.length,3,'removed images are not included in the request');
-  assert.equal(mockUploadCount,4,'all four large photos uploaded using the mock');
+  assert.equal(capturedMixed[1].privatePhotos.length,3,'removed images are not included in the request');
+  assert.ok(!capturedMixed[1].images,'no third-party photo links in request');
+  assert.equal(mockUploadCount,0,'no external or signed upload before submission');
+  assert.deepEqual(capturedMixed[0].privatePhotos,capturedMixed[1].privatePhotos,'retry retains exact prepared photos');
+  for(const photo of capturedMixed[1].privatePhotos){const b=Buffer.from(photo.jpegBase64,'base64');assert.ok(b.length<=400*1024&&b[0]===255&&b[1]===216);assert.deepEqual(Object.keys(photo),['jpegBase64']);}
   assert.deepEqual(capturedMixed[1].items,[{kind:'catalog',brandSlug:'21st-century',styleSlug:'vista',sku:'B09',quantity:1}]);
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
@@ -269,7 +274,7 @@ try {
   await page.waitForSelector('#cabinet-estimate-contact button[type="submit"]:not(:disabled)');
   await page.$eval('#cabinet-estimate-contact button[type="submit"]',el=>el.click());
   await page.waitForSelector('[data-estimate-result]');
-  assert.equal(capturedMixed.at(-1).mode,'help');
+  assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,1);
   assert.equal(capturedMixed.at(-1).preference.brandSlug,'bryce');
   assert.equal(capturedMixed.at(-1).preference.styleSlug,'white-shaker');
   assert.equal(capturedMixed.at(-1).email,'ci-example@invalid.test');
@@ -471,10 +476,18 @@ try {
   await page.type(form+' input[autocomplete="email"]','ci-help@example.test');
   await page.type(form+' input[autocomplete="tel"]','2025550101');
   await page.type(form+' textarea','Need help measuring.');
+  await page.evaluate(async () => {
+    const canvas=document.createElement('canvas');canvas.width=600;canvas.height=400;
+    canvas.getContext('2d').fillRect(0,0,600,400);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
+    const transfer=new DataTransfer();transfer.items.add(new File([blob],'synthetic-help.jpg',{type:'image/jpeg'}));
+    const input=document.querySelector('#cabinet-estimate-contact input[type="file"]');input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact')?.innerText.includes('1 file(s) ready to include.'));
   await page.waitForSelector(form+' button[type="submit"]:not(:disabled)');
   await page.$eval(form+' button[type="submit"]',el=>el.click());
   await page.waitForSelector('[data-estimate-result]');
-  assert.equal(capturedMixed.at(-1).mode,'help');
+  assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,1);
   assert.equal(capturedMixed.at(-1).items.length,0);
   assert.equal(capturedMixed.at(-1).preference.brandSlug,'jk');
   console.log('PASS: all 13 estimate entry points; catalog and manual selections across brands in one cart; retry, refresh and unknown-size form');

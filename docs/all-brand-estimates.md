@@ -71,3 +71,23 @@ npx tsx scripts/import-brand-catalog.ts --brand vita --private-catalog /secure/p
 ```
 
 Dry-run validation is the default. Do not add the private JSON or PDF files to Git.
+
+## Private project photo draft (cabinet estimates only)
+
+The shared cabinet form prepares up to four photos locally as JPEG, at most 1600 pixels on
+the long side and 400 KiB per image. It submits photo data only along with the customer's
+estimate request (no signed public cloud upload or URL). The bounded API rejects external
+photo links, strips removable JPEG metadata, and saves in the existing request document.
+The entire request limit is 2.35 MB. The owner notification contains only the number of photos
+and the authenticated estimate link, never image bytes or an external link.
+
+The matching private admin draft projects out image bytes from estimate detail/list responses
+and retrieves one bounded JPEG only after existing owner authentication. Existing public
+legacy photo URLs are withheld from that new admin UI, not deleted. This does not modify
+non-cabinet or old quote/upload endpoints.
+
+Keep CABINET_ESTIMATES_ENABLED and CABINET_PRIVATE_PHOTOS_ENABLED disabled until the
+existing database and storage capacity, abuse prevention, administrator auth, retention,
+mail and delivery behavior are verified with a coordinated protected preview. The JPEG
+checks validate the envelope and limits, not a complete decoder or malware scan. No new
+storage service has been created; database usage may increase. No new charges authorized.

@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {cabinetAdminLink,formatCabinetRequest,type CabinetRequestInput} from './cabinet-estimate-request';
 export type MailStatus='pending'|'accepted'|'failed';
-export type CabinetRequestRecord=CabinetRequestInput&{_id:string;fingerprint:string;createdAt:Date;status:'NEW';notification:MailStatus;confirmation:MailStatus};
+export type CabinetRequestRecord=CabinetRequestInput&{_id:string;fingerprint:string;createdAt:Date;privatePhotoCount:number;status:'NEW';notification:MailStatus;confirmation:MailStatus};
 export type Mail={to:string;subject:string;text:string;replyTo?:string;html?:string};
 export type RequestPorts={
   insert:(record:CabinetRequestRecord)=>Promise<{created:boolean;record:CabinetRequestRecord}>;
@@ -15,7 +15,7 @@ export async function processCabinetRequest(input:CabinetRequestInput,ports:Requ
   const _id=createHash('sha256').update('lux-cabinet-estimate-v2:'+input.requestId).digest('hex').slice(0,24);
   const fingerprint=createHash('sha256').update(JSON.stringify(input)).digest('hex');
   const url=cabinetAdminLink(ports.adminOrigin,_id);
-  const initial:CabinetRequestRecord={...input,_id,fingerprint,createdAt:new Date(),status:'NEW',notification:'pending',confirmation:'pending'};
+  const initial:CabinetRequestRecord={...input,_id,fingerprint,createdAt:new Date(),privatePhotoCount:input.privatePhotos.length,status:'NEW',notification:'pending',confirmation:'pending'};
   const saved=await ports.insert(initial);
   if(saved.record.fingerprint!==fingerprint)return {success:false as const,conflict:true as const};
   if(!saved.created)return {success:true as const,saved:true,quoteId:_id,alreadySaved:true,notification:saved.record.notification,confirmation:saved.record.confirmation};

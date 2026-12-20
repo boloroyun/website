@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {addBasketLine,basketLineKey,restoreBasket,publicBasketPayload,BASKET_KEY,readBasket} from '../lib/cabinet-estimate-basket';
 import {cabinetBrands} from '../lib/cabinet-brands';
@@ -50,10 +51,11 @@ test('public payload excludes private prices and untrusted display data',()=>{
   assert.throws(()=>validateCabinetRequest(req,()=>null));
 });
 test('unknown size request is accepted with brand preference and photo; cart must not be silently ignored',()=>{
-  const image={publicId:'synthetic',secureUrl:'https://res.cloudinary.com/example/image/upload/v1/synthetic.jpg'};
-  const help=validateCabinetRequest({...contact,mode:'help',items:[],preference:{brandSlug:'vita',styleSlug:'emerald-white'},images:[image]},lookup);
+  const image=JSON.parse(readFileSync(new URL('./synthetic-private-photo.json',import.meta.url),'utf8'));
+  const help=validateCabinetRequest({...contact,mode:'help',items:[],preference:{brandSlug:'vita',styleSlug:'emerald-white'},privatePhotos:[image]},lookup);
   assert.equal(help.mode,'help');assert.equal(help.items.length,0);
-  assert.equal(help.preference?.styleName,'Emerald White');assert.equal(help.images?.length,1);
+  assert.equal(help.preference?.styleName,'Emerald White');assert.equal(help.privatePhotos.length,1);
+  assert.throws(()=>validateCabinetRequest({...req,images:[{publicId:'external',secureUrl:'https://res.cloudinary.com/example/image/upload/example.jpg'}]},lookup));
   assert.throws(()=>validateCabinetRequest({...req,mode:'help'},lookup));
   assert.throws(()=>validateCabinetRequest({...req,mode:'cart',items:[]},lookup));
 });

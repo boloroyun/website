@@ -6,6 +6,7 @@ import {cleanBasketLine,basketLineKey,cleanSelection,type BasketLine,type Select
 import {validateManualSelection,manualDimensions,MANUAL_STYLE} from './manual-cabinet-estimate';
 import {MIXED_CART_MAX_LINES} from './mixed-cabinet-cart';
 import type {BrandCatalog} from './brand-catalog';
+import {validatePrivateCabinetPhotos,type PrivateCabinetPhoto} from './cabinet-private-photos';
 
 export const CABINET_REQUESTS_COLLECTION='LuxCabinetEstimateRequest';
 export const centuryCatalog:BrandCatalog={brand:cabinetBrands.find(b=>b.slug==='21st-century')!,items:[...centuryItems],source:'2026 21st Century catalog',specifications:[]};
@@ -13,7 +14,7 @@ type CanonicalDisplay={brandName:string;styleName:string;styleCode?:string;colle
 export type CanonicalLine=BasketLine&{display:CanonicalDisplay};
 export type CanonicalPreference=Selection&{brandName:string;styleName:string};
 type Contact=ReturnType<typeof validateEstimateContact>;
-export type CabinetRequestInput=Contact&{mode:'cart'|'help';requestId:string;items:CanonicalLine[];preference?:CanonicalPreference};
+export type CabinetRequestInput=Contact&{mode:'cart'|'help';requestId:string;items:CanonicalLine[];privatePhotos:PrivateCabinetPhoto[];preference?:CanonicalPreference};
 
 export function neededCatalogs(raw:unknown):string[]{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid request');
@@ -28,7 +29,9 @@ export function neededCatalogs(raw:unknown):string[]{
 export function validateCabinetRequest(raw:unknown,catalogFor:(slug:string)=>BrandCatalog|null|undefined):CabinetRequestInput{
   neededCatalogs(raw);
   const o=raw as Record<string,unknown>;
-  const contact=validateEstimateContact(o);
+  if(o.images!=null&&(!Array.isArray(o.images)||o.images.length!==0))throw new Error('Public photo links are not accepted. Add project photos using the private photo chooser.');
+  const contact=validateEstimateContact({...o,images:[]});
+  const privatePhotos=validatePrivateCabinetPhotos(o.privatePhotos);
   const mode=o.mode as 'cart'|'help';
   const getCatalog=(slug:string)=>slug==='21st-century'?centuryCatalog:catalogFor(slug);
   const seen=new Set<string>();
@@ -63,7 +66,7 @@ export function validateCabinetRequest(raw:unknown,catalogFor:(slug:string)=>Bra
     if(p.finish&&(!style||!(style.finishes?.includes(p.finish)||style.finish===p.finish)))throw new Error('Invalid preferred finish');
     preference={...p,brandName:brand.name,styleName:style?.name??'Help me choose'};
   }
-  return {...contact,requestId:contact.requestId!,mode,items,...(preference?{preference}:{})};
+  return {...contact,requestId:contact.requestId!,mode,items,privatePhotos,...(preference?{preference}:{})};
 }
 export function formatCabinetRequest(input:CabinetRequestInput,id:string):string{
   return ['New LUX cabinet estimate request — '+id,
@@ -71,7 +74,7 @@ export function formatCabinetRequest(input:CabinetRequestInput,id:string):string
     input.mode==='help'?'Customer needs help with sizes.':'Selected cabinets: '+input.items.reduce((n,x)=>n+x.quantity,0)+' pieces',
     ...(input.preference?['Preferred style: '+input.preference.brandName+' — '+input.preference.styleName+(input.preference.finish?' — '+input.preference.finish:'')]:[]),
     ...input.items.map((line,i)=>[i+1+'. '+line.display.brandName+' — '+line.display.styleName+(line.finish?' — '+line.finish:''),line.display.manufacturerSku,line.display.label,line.display.dimensions,'Qty '+line.quantity,line.kind==='manual'?'REQUESTED / VERIFY':null].filter(Boolean).join(' | ')),
-    'Notes: '+(input.notes||'None'),'Uploaded files: '+(input.images?.length??0),'View project files in the private admin dashboard.'].join('\n');
+    'Notes: '+(input.notes||'None'),'Private project photos: '+input.privatePhotos.length,'View project files in the private admin dashboard.'].join('\n');
 }
 export function cabinetAdminLink(base:string,id:string):string{
   if(!/^[0-9a-f]{24}$/.test(id))throw new Error('Invalid reference');

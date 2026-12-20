@@ -24,6 +24,8 @@ on:
       - 'scripts/import-brand-catalog.ts'
       - 'tests/all-brand-estimates.test.ts'
       - 'tests/shared-cabinet-workflow.test.ts'
+      - 'tests/cabinet-private-photos.test.ts'
+      - 'tests/synthetic-private-photo.json'
       - 'tests/mixed-cabinet-cart.test.ts'
       - 'lib/mixed-cabinet-*.ts'
       - 'lib/cabinet-request-workflow.ts'
@@ -73,7 +75,7 @@ jobs:
       - name: Generate Prisma client without database connection
         run: npx prisma generate
       - name: Verify cabinet menu and quote selection
-        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/21st-century-estimate-cart.test.ts tests/stone-catalog.test.ts tests/jk-catalog.test.ts tests/all-brand-estimates.test.ts tests/mixed-cabinet-cart.test.ts tests/shared-cabinet-workflow.test.ts
+        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/21st-century-estimate-cart.test.ts tests/stone-catalog.test.ts tests/jk-catalog.test.ts tests/all-brand-estimates.test.ts tests/mixed-cabinet-cart.test.ts tests/shared-cabinet-workflow.test.ts tests/cabinet-private-photos.test.ts
       - name: Verify locally hosted cabinet images
         run: node scripts/verify-cabinet-images.mjs
       - name: Typecheck

@@ -1,7 +1,7 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import Link from 'next/link';
-import {FileUploaderWithCompression,type UploadedImage} from '@/components/FileUploaderWithCompression';
+import PrivateCabinetPhotos,{type PreparedCabinetPhoto} from './PrivateCabinetPhotos';
 import {serviceOptions,needsZip,timelines} from '@/lib/quote-request';
 import {basketLineKey,basketDescription,publicBasketPayload,type Selection} from '@/lib/cabinet-estimate-basket';
 import {manualDimensions} from '@/lib/manual-cabinet-estimate';
@@ -19,7 +19,7 @@ export default function SharedCabinetEstimate({basket,preference,initialMode='ca
   const [mode,setMode]=useState<'cart'|'help'>(initialMode);
   const [customer,setCustomer]=useState({name:'',email:'',phone:'',zipCode:'',notes:'',website:''});
   const [service,setService]=useState(services[0]),[timeline,setTimeline]=useState('');
-  const [images,setImages]=useState<UploadedImage[]>([]),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState('');
+  const [photos,setPhotos]=useState<PreparedCabinetPhoto[]>([]),[uploading,setUploading]=useState(false);
   const [result,setResult]=useState<Result|null>(null),[submitting,setSubmitting]=useState(false),[error,setError]=useState(''),[changed,setChanged]=useState(false);
   const [helpId,setHelpId]=useState<string|null>(null);
   const download=()=>{
@@ -37,14 +37,15 @@ export default function SharedCabinetEstimate({basket,preference,initialMode='ca
     const id=mode==='cart'?draft.requestId:helpId??crypto.randomUUID();
     if(mode==='help'&&!helpId)setHelpId(id);
     try{
-      const response=await fetch('/api/cabinets/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({formVersion:2,mode,requestId:id,items:mode==='cart'?publicBasketPayload(draft.items):[],...(mode==='help'&&preference?{preference}:{}),service,timeline,images,...customer})});
+      const response=await fetch('/api/cabinets/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({formVersion:2,mode,requestId:id,items:mode==='cart'?publicBasketPayload(draft.items):[],...(mode==='help'&&preference?{preference}:{}),service,timeline,privatePhotos:photos.map(({jpegBase64})=>({jpegBase64})),...customer})});
       const data:Result=await response.json().catch(()=>({}));
       if(!response.ok||!data.success||!data.saved)throw new Error(data.message||'Your request could not be saved. Please try again.');
       if(mode==='cart')setChanged(!basket.clearSubmitted(id));
+      setPhotos([]);
       setResult(data);setHelpId(null);
     }catch(e){setError(e instanceof Error?e.message:'Could not save your request.');}finally{setSubmitting(false);}
   }
-  function reset(){setResult(null);setCustomer({name:'',email:'',phone:'',zipCode:'',notes:'',website:''});setImages([]);setUploadError('');setError('');setHelpId(null);}
+  function reset(){setResult(null);setCustomer({name:'',email:'',phone:'',zipCode:'',notes:'',website:''});setPhotos([]);setError('');setHelpId(null);}
   return <div className="space-y-6 mt-8">
     <section id="estimate-cart" className="scroll-mt-24 rounded-2xl border bg-white p-4 sm:p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><div><h2 className="text-2xl font-bold">Your cabinet estimate cart</h2><p className="text-sm text-gray-600">{total} cabinets · {new Set(draft.items.map(line=>line.brandSlug)).size} brands · {draft.items.length} selections</p></div><Link href="/cabinets/brands" className="border border-blue-700 text-blue-800 font-semibold rounded-lg px-4 py-3">Explore more brands</Link></div>
@@ -82,10 +83,10 @@ export default function SharedCabinetEstimate({basket,preference,initialMode='ca
             <label className="text-sm font-medium">Project timeline (optional)<select value={timeline} onChange={e=>setTimeline(e.target.value)} className={field}><option value="">Select if known</option>{timelines.map(s=><option key={s}>{s}</option>)}</select></label>
           </div>
           <label className="block text-sm font-medium">Project details (optional)<textarea maxLength={2000} value={customer.notes} onChange={e=>setCustomer(v=>({...v,notes:e.target.value}))} className={field+' min-h-24'} placeholder="Favorite door styles, measurements or questions"/></label>
-          <div className="min-w-0 max-w-full"><p className="text-sm font-medium mb-2">Kitchen photos or drawings (optional)</p><FileUploaderWithCompression onImagesUploaded={v=>{setImages(v);setUploadError('');}} onError={()=>setUploadError('An upload failed. Retry or send without that file.')} onUploadStatusChange={setUploading} className="w-full min-w-0 max-w-full"/>{images.length>0&&<p className="text-sm text-green-700">{images.length} file(s) ready to include.</p>}{uploadError&&<p role="alert" className="text-sm text-red-700">{uploadError}</p>}</div>
+          <PrivateCabinetPhotos photos={photos} onChange={setPhotos} onPreparing={setUploading} disabled={submitting}/>
           <div className="hidden" aria-hidden="true"><label>Website<input value={customer.website} onChange={e=>setCustomer(v=>({...v,website:e.target.value}))} autoComplete="off" tabIndex={-1}/></label></div>
           {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error}</p>}
-          <button type="submit" disabled={!hydrated||submitting||uploading||(mode==='cart'&&!total)} className={primary+' w-full sm:w-auto'}>{submitting?'Submitting…':uploading?'Uploading files…':'Request My Estimate'}</button>
+          <button type="submit" disabled={!hydrated||submitting||uploading||(mode==='cart'&&!total)} className={primary+' w-full sm:w-auto'}>{submitting?'Submitting…':uploading?'Preparing photos…':'Request My Estimate'}</button>
         </fieldset>
         <p className="text-xs text-gray-500">No payment or order is placed. LUX will confirm prices, availability and your project details.</p>
       </form>}

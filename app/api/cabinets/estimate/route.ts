@@ -5,9 +5,10 @@ import {neededCatalogs,validateCabinetRequest,CABINET_REQUESTS_COLLECTION} from 
 import {processCabinetRequest,type CabinetRequestRecord} from '@/lib/cabinet-request-workflow';
 import {deliverQuoteMail,QUOTE_RECIPIENT} from '@/lib/quote-delivery';
 import type {BrandCatalog} from '@/lib/brand-catalog';
+import {MAX_CABINET_REQUEST_BYTES} from '@/lib/cabinet-photo-limits';
 export const runtime='nodejs';
 export const maxDuration=60;
-const LIMIT=60000,attempts=new Map<string,{count:number;expires:number}>();
+const LIMIT=MAX_CABINET_REQUEST_BYTES,attempts=new Map<string,{count:number;expires:number}>();
 const response=(body:object,status=200)=>NextResponse.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const fail=(message:string,status:number)=>response({success:false,message},status);
 let connection:Promise<MongoClient>|undefined;
@@ -34,6 +35,7 @@ export async function POST(request:NextRequest){
   let input:ReturnType<typeof validateCabinetRequest>;
   try{input=validateCabinetRequest(raw,slug=>catalogs.get(slug));}
   catch(e){return fail(e instanceof Error?e.message:'Check your cabinet selections',400);}
+  if(input.privatePhotos.length&&process.env.CABINET_PRIVATE_PHOTOS_ENABLED!=='true')return fail('Private photo storage is not yet enabled. Remove the photos to send the request without them, or contact LUX. Your cart is retained.',503);
   try{
     const db=await collection();
     const result=await processCabinetRequest(input,{
