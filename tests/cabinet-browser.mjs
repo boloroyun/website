@@ -475,13 +475,41 @@ try {
   assert.equal(capturedBrandEstimates[0].payload.items[0].sku,'CI-TEST-SKU');
   await goto('/cabinets/brands/cnc#cabinet-sizes');
   await page.waitForSelector('[data-manual-estimate="cnc"]');
-  await page.waitForFunction(()=>!document.querySelector('[data-add-measured-cabinet]')?.disabled);
+  await page.waitForFunction(()=>{
+    const button=document.querySelector('[data-add-measured-cabinet]');
+    return button&&!button.disabled;
+  });
+  assert.match(await page.$eval('[data-manual-estimate="cnc"] button[aria-pressed="true"]',el=>el.textContent),/Help me choose/);
   await page.select('[data-manual-type]','Wall cabinet');
-  await page.type('[data-manual-dimension="width"]','30');
-  await page.type('[data-manual-dimension="height"]','42');
-  await page.type('[data-manual-dimension="depth"]','12');
+  for(const [dimension,value] of [['width','30'],['height','42'],['depth','12']]){
+    const selector='[data-manual-dimension="'+dimension+'"]';
+    await page.$eval(selector,el=>el.scrollIntoView({block:'center'}));
+    await page.type(selector,value);
+    assert.equal(await page.$eval(selector,el=>el.value),value);
+  }
+  // The site has sticky mobile navigation. Center the button and confirm it is
+  // hit-testable before clicking instead of delivering a click to a sticky header.
+  await page.$eval('[data-add-measured-cabinet]',el=>el.scrollIntoView({block:'center'}));
+  await page.waitForFunction(()=>{
+    const el=document.querySelector('[data-add-measured-cabinet]');
+    if(!el||el.disabled)return false;
+    const r=el.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return hit===el||el.contains(hit);
+  });
   await page.click('[data-add-measured-cabinet]');
-  await page.waitForSelector('[data-manual-cart-line]');
+  try{
+    await page.waitForSelector('[data-manual-cart-line]',{timeout:10000});
+  }catch(error){
+    const diagnostics=await page.$eval('[data-manual-estimate="cnc"]',el=>({
+      alerts:[...el.querySelectorAll('[role="alert"]')].map(n=>n.textContent),
+      selection:el.querySelector('button[aria-pressed="true"]')?.textContent,
+      dimensions:[...el.querySelectorAll('[data-manual-dimension]')].map(n=>[n.dataset.manualDimension,n.value]),
+      category:el.querySelector('[data-manual-type]')?.value,
+      quantity:el.querySelector('[data-manual-qty]')?.value,
+      cart:el.querySelector('#estimate-cart')?.textContent
+    }));
+    throw new Error('Manual cabinet add failed: '+JSON.stringify(diagnostics),{cause:error});
+  }
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForSelector('[data-manual-cart-line]');
   assert.match(await page.$eval('[data-manual-cart-line]',el=>el.innerText),/W 30 in/);
