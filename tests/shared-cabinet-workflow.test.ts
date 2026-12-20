@@ -90,3 +90,15 @@ test('failed email preserves saved request, failed storage sends nothing',async(
   await assert.rejects(()=>processCabinetRequest(valid,{...ports,insert:async()=>{throw Error('mock DB failure');}}));
   assert.equal(mails.length,0);
 });
+
+test('private photos save atomically with estimate but stay out of all mail content',async()=>{
+  const image=JSON.parse(readFileSync(new URL('./synthetic-private-photo.json',import.meta.url),'utf8'));
+  const valid=validateCabinetRequest({...contact,requestId:randomUUID(),mode:'help',items:[],privatePhotos:[image]},lookup);
+  const {db,mails,ports}=mockPorts(),result=await processCabinetRequest(valid,ports);
+  assert.ok(result.success);const record=Array.from(db.values())[0];
+  assert.equal(record.privatePhotoCount,1);
+  assert.equal(record.privatePhotos.length,1);
+  assert.equal(mails.length,2);
+  assert.match(mails[0].text,/Private project photos: 1/);
+  for(const mail of mails){assert.ok(!JSON.stringify(mail).includes(record.privatePhotos[0].jpegBase64));assert.ok(!JSON.stringify(mail).includes('res.cloudinary.com'));}
+});

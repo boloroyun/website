@@ -51,8 +51,8 @@ jobs:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      DATABASE_URL: 'mongodb://127.0.0.1:27017/lux_cabinet_ci'
-      MONGODB_URI: 'mongodb://127.0.0.1:27017/lux_cabinet_ci'
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/lux_cabinet_ci?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000'
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/lux_cabinet_ci?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000'
       NEXTAUTH_URL: 'http://127.0.0.1:3000'
       NEXTAUTH_SECRET: 'ci-no-production-secrets-only'
       ADMIN_API_BASE: 'http://127.0.0.1:3999'
@@ -94,5 +94,5 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
-          node tests/cabinet-browser.mjs
+          npx tsx tests/cabinet-browser.mjs
 

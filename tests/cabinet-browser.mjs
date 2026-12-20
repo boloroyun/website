@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import puppeteer from 'puppeteer';
+import {validatePrivateCabinetPhotos} from '../lib/cabinet-private-photos.ts';
 
 const host = 'http://127.0.0.1:3100';
 const assertSingleHeader = async page => {
@@ -185,6 +186,8 @@ try {
   assert.equal(capturedMixed[0].requestId,capturedMixed[1].requestId);
   assert.equal(capturedMixed[1].items[0].styleSlug,'vista');
   assert.equal(capturedMixed[1].privatePhotos.length,3,'removed images are not included in the request');
+  const prepared=validatePrivateCabinetPhotos(capturedMixed[1].privatePhotos);
+  assert.equal(prepared.length,3);assert.ok(prepared.every(p=>p.width<=1600&&p.height<=1600&&p.bytes<=400*1024),'actual browser JPEGs pass the server validator');
   assert.ok(!capturedMixed[1].images,'no third-party photo links in request');
   assert.equal(mockUploadCount,0,'no external or signed upload before submission');
   assert.deepEqual(capturedMixed[0].privatePhotos,capturedMixed[1].privatePhotos,'retry retains exact prepared photos');
@@ -274,7 +277,7 @@ try {
   await page.waitForSelector('#cabinet-estimate-contact button[type="submit"]:not(:disabled)');
   await page.$eval('#cabinet-estimate-contact button[type="submit"]',el=>el.click());
   await page.waitForSelector('[data-estimate-result]');
-  assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,1);
+  assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,0);
   assert.equal(capturedMixed.at(-1).preference.brandSlug,'bryce');
   assert.equal(capturedMixed.at(-1).preference.styleSlug,'white-shaker');
   assert.equal(capturedMixed.at(-1).email,'ci-example@invalid.test');
@@ -490,6 +493,7 @@ try {
   assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,1);
   assert.equal(capturedMixed.at(-1).items.length,0);
   assert.equal(capturedMixed.at(-1).preference.brandSlug,'jk');
+  assert.equal(validatePrivateCabinetPhotos(capturedMixed.at(-1).privatePhotos).length,1);
   console.log('PASS: all 13 estimate entry points; catalog and manual selections across brands in one cart; retry, refresh and unknown-size form');
   console.log('PASS: desktop/mobile uniform supplier cards, visible quote actions, distinct full-photo viewer, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
 } finally {
