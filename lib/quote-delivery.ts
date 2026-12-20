@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { Resend } from 'resend';
 
 export const QUOTE_RECIPIENT = 'info@luxcabistones.com';
-type Mail = {to: string; subject: string; text: string; replyTo?: string};
+type Mail = {to: string; subject: string; text: string; replyTo?: string; html?: string};
 type Delivery = 'smtp' | 'resend' | null;
 function smtpConfig() {
   const env = process.env;
@@ -47,6 +47,7 @@ export async function deliverQuoteMail(mail: Mail): Promise<Delivery> {
         from:process.env.RESEND_FROM || process.env.SMTP_FROM || process.env.EMAIL_FROM || 'LUX Cabinets & Stones <info@luxcabistones.com>',
         to:[mail.to], subject:mail.subject, text:mail.text,
         ...(mail.replyTo ? {replyTo:mail.replyTo} : {}),
+        ...(mail.html ? {html:mail.html} : {}),
       });
       if (!response.error && response.data?.id) return 'resend';
       console.warn('Quote Resend rejected',safeError(response.error));
