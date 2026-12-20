@@ -23,7 +23,7 @@ export function neededCatalogs(raw:unknown):string[]{
   const brands=new Set<string>();
   for(const x of o.items){const line=cleanBasketLine(x);if(line.kind==='catalog')brands.add(line.brandSlug);}
   if(o.mode==='help'&&o.preference){const p=cleanSelection(o.preference as Record<string,unknown>);if(p.styleSlug!==MANUAL_STYLE)brands.add(p.brandSlug);}
-  return [...brands].filter(slug=>slug!=='21st-century');
+  return Array.from(brands).filter(slug=>slug!=='21st-century');
 }
 export function validateCabinetRequest(raw:unknown,catalogFor:(slug:string)=>BrandCatalog|null|undefined):CabinetRequestInput{
   neededCatalogs(raw);
