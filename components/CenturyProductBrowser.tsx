@@ -7,6 +7,7 @@ import {serviceOptions,needsZip,timelines} from '@/lib/quote-request';
 import Link from 'next/link';
 import {centuryCategories,centuryItems} from '@/lib/21st-century-catalog';
 import type {CabinetCatalogItem,JkCatalog} from '@/lib/jk-catalog';
+import {itemAvailableForStyle} from '@/lib/brand-catalog';
 import {cabinetBrands} from '@/lib/cabinet-brands';
 
 type CartLine = {sku:string;quantity:number};
@@ -74,17 +75,23 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
   const matching=useMemo(()=>{
     const q=search.trim().toLowerCase();
     const normalizedCode=q.replace(/\s/g,'');
-    return catalog.filter(item=>(category==='All'||category===item.category)
-      &&(!q||item.sku.toLowerCase().replace(/\s/g,'').includes(normalizedCode)||[item.label,item.category,item.dimensions||''].some(v=>v.toLowerCase().includes(q))));
-  },[category,search,catalog]);
+    return catalog.filter(item=>itemAvailableForStyle(item,style||'')&&(category==='All'||category===item.category)
+      &&(!q||item.sku.toLowerCase().replace(/\s/g,'').includes(normalizedCode)||[item.manufacturerSku||'',item.label,item.category,item.dimensions||''].some(v=>v.toLowerCase().includes(q))));
+  },[category,search,catalog,style]);
   const total=cart.reduce((sum,line)=>sum+line.quantity,0);
   const selected=styles.find(s=>s.slug===style);
   const selectedFinish=selected?.finishes?.includes(finish)?finish:selected?.finish;
   const ready=!!selected&&(!selected.finishes?.length||!!selectedFinish);
+  const cartCompatible=cart.every(line=>catalog.some(i=>i.sku===line.sku&&itemAvailableForStyle(i,style||'')));
+  const chooseStyle=(slug:string)=>{
+    if(cart.some(line=>!catalog.some(i=>i.sku===line.sku&&itemAvailableForStyle(i,slug)))){setError('Remove cabinets from the previous collection before switching to this door style.');return;}
+    setStyle(slug);setFinish(styles.find(s=>s.slug===slug)?.finish??'');setCategory('All');setVisible(24);setSent(false);setResult(null);setError('');if(cart.length)setStatus('Door style updated for all cabinets in your cart.');
+  };
   const addToCart=(sku:string)=>{
     if(submitting)return;
     setError('');
     if(!ready){setError('Please select a door style and any required finish above, then add this cabinet.');setStatus('');document.getElementById('century-door-styles')?.scrollIntoView({behavior:'smooth',block:'start'});return;}
+    if(!catalog.some(i=>i.sku===sku&&itemAvailableForStyle(i,style||''))){setError('This cabinet is not listed for the selected door style.');return;}
     const qty=quantities[sku]??1;
     if(!Number.isInteger(qty)||qty<1||qty>99){setError('Choose a quantity from 1 to 99.');return;}
     const line=cart.find(item=>item.sku===sku);
@@ -92,7 +99,7 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
     if(!line&&cart.length>=maxCartLines){setError('Your cart can contain up to 60 different cabinet codes.');return;}
     setCart(current=>addCabinetLine(current,sku,qty,skuSet));
     setSent(false);setResult(null);
-    setStatus('Added '+sku+' to your estimate cart.');
+    setStatus('Added '+(catalog.find(i=>i.sku===sku)?.manufacturerSku??sku)+' to your estimate cart.');
   };
   const changeQuantity=(sku:string,quantity:number)=>{
     if(submitting||!Number.isInteger(quantity)||quantity<1||quantity>99)return;
@@ -107,7 +114,7 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
   };
   const submit=async(e:React.FormEvent<HTMLFormElement>)=>{
     e.preventDefault();if(submitting||uploading||!hydrated)return;setError('');setStatus('');
-    if(!ready||cart.length===0){setError('Choose a door style and at least one cabinet size.');return;}
+    if(!ready||!cartCompatible||cart.length===0){setError('Choose a door style and at least one cabinet size.');return;}
     setSubmitting(true);
     try{
       const response=await fetch(endpoint,{
@@ -130,13 +137,14 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
     <div id="century-door-styles" className="rounded-xl border bg-white p-5 mb-7 scroll-mt-24">
       <h3 className="font-semibold text-xl mb-3">1. Choose a door style</h3>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {styles.map(option=><button key={option.slug} type="button" disabled={submitting} onClick={()=>{setStyle(option.slug);setFinish(option.finish??'');setSent(false);setResult(null);setError('');if(cart.length)setStatus('Door style updated for all cabinets in your cart.')}} aria-pressed={style===option.slug}
+        {styles.map(option=><button key={option.slug} type="button" disabled={submitting} onClick={()=>chooseStyle(option.slug)} aria-pressed={style===option.slug}
           className={'text-left border-2 rounded-lg overflow-hidden p-2 transition-colors '+(style===option.slug?'border-blue-700 bg-blue-50':'border-gray-200 hover:border-blue-300')}>
           {option.image&&<img src={option.image} alt={option.name+' cabinet door'} width={150} height={140} loading="lazy" className="w-full h-32 object-contain bg-gray-100 rounded-md" />}
           <span className="block mt-2 text-sm font-medium">{option.name}</span>
           <span className="block text-xs text-gray-500">{[option.collection,option.code,option.finish].filter(Boolean).join(' · ')}</span>
         </button>)}
       </div>
+      {error.startsWith('Remove cabinets from the previous collection')&&<p className="text-red-700 text-sm mt-3" role="alert">{error}</p>}
       {!!selected?.finishes?.length&&<label className="block max-w-sm text-sm font-medium mt-4">Choose a finish
         <select value={selectedFinish??''} disabled={submitting} onChange={e=>{setFinish(e.target.value);setSent(false);setResult(null);setError('');}} className={inputStyle}>
           <option value="">Select a finish</option>{selected.finishes.map(f=><option key={f}>{f}</option>)}
@@ -159,21 +167,21 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3"><p className="text-gray-600 text-sm" aria-live="polite">{matching.length} catalog codes</p><a href="#estimate-cart" className="text-sm font-semibold text-blue-700 underline">View Cart ({total})</a></div>
       {!style&&<p className="rounded-md bg-amber-50 border border-amber-200 text-amber-900 p-3 mb-3 text-sm">Select a door style in Step 1 before adding a cabinet.</p>}
-      {error&&!sent&&<p role="alert" className="rounded-md bg-red-50 border border-red-200 text-red-800 p-3 mb-3">{error}</p>}
+      {error&&!sent&&!error.startsWith('Remove cabinets from the previous collection')&&<p role="alert" className="rounded-md bg-red-50 border border-red-200 text-red-800 p-3 mb-3">{error}</p>}
       {status&&!sent&&<p role="status" className="rounded-md bg-blue-50 border border-blue-200 text-blue-800 p-3 mb-3">{status} <a href="#estimate-cart" className="underline font-semibold">Review cart</a></p>}
       {!storageAvailable&&<p className="text-sm text-amber-800 mb-3">This browser cannot save your cart. Keep the page open or download your cabinet list before leaving.</p>}
-      {matching.length===0?<p className="p-4 bg-gray-50 rounded-lg">No matching codes; try a different search.</p>:
+      {matching.length===0?<p className="p-4 bg-gray-50 rounded-lg">{!style&&catalog.some(i=>i.styleSlugs)?'Choose a door style to see cabinet sizes for its collection.':'No matching codes; try a different search.'}</p>:
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {matching.slice(0,visible).map(item=><div key={item.category+item.sku} className="rounded-lg border p-4">
           <div className="flex items-start justify-between gap-2">
-            <strong className="font-mono text-lg break-all min-w-0">{item.sku}</strong>
+            <strong className="font-mono text-lg break-all min-w-0">{item.manufacturerSku??item.sku}</strong>
             <span className="text-xs text-gray-500 text-right">{item.category}</span>
           </div>
           <p className="text-sm text-gray-600 my-2">{item.label}</p>
           {item.dimensions&&<p className="text-sm font-medium mb-1">{item.dimensions}{item.dimensions.includes("See catalog")?"":" (inches)"}</p>}
           {typeof item.weightLb==="number"&&<p className="text-xs text-gray-500 mb-1">Catalog weight: {item.weightLb} lb</p>}
           {item.notes&&<p className="text-xs text-gray-600 mb-1">{item.notes}</p>}
-          <p className="text-xs text-gray-500 mb-3">{loaded?"Specbook":"Catalog"} page {item.catalogPage}</p>
+          <p className="text-xs text-gray-500 mb-3">{item.catalogSource??(loaded?"Specbook":"Catalog")} page {item.catalogPage}</p>
           <div className="flex items-center gap-2">
             <label className="text-xs font-medium">Qty
               <input type="number" min={1} max={99} step={1} disabled={submitting} value={quantities[item.sku]??1} onChange={e=>setQuantities(v=>({...v,[item.sku]:Number(e.target.value)}))} className="block w-20 rounded border px-2 py-2 text-base"/>
@@ -194,11 +202,11 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
           const item=catalog.find(p=>p.sku===line.sku);
           return <div key={line.sku} className="flex flex-wrap items-center gap-3 border-b pb-3">
             <div className="flex-1 min-w-36">
-              <strong className="font-mono">{line.sku}</strong>
+              <strong className="font-mono">{item?.manufacturerSku??line.sku}</strong>
               <p className="text-sm text-gray-600">{item?.label}</p>{item?.dimensions&&<p className="text-xs text-gray-500">{item.dimensions}</p>}
             </div>
             <label className="text-xs">Qty
-              <input aria-label={'Quantity for '+line.sku} type="number" min={1} max={99} step={1} className="block w-20 border rounded px-2 py-2 text-base" disabled={submitting} value={line.quantity} onChange={e=>changeQuantity(line.sku,Number(e.target.value))}/>
+              <input aria-label={'Quantity for '+(item?.manufacturerSku??line.sku)} type="number" min={1} max={99} step={1} className="block w-20 border rounded px-2 py-2 text-base" disabled={submitting} value={line.quantity} onChange={e=>changeQuantity(line.sku,Number(e.target.value))}/>
             </label>
             <button type="button" disabled={submitting} onClick={()=>{setCart(v=>v.filter(x=>x.sku!==line.sku));setSent(false);setResult(null)}} className="text-red-700 underline text-sm">Remove</button>
           </div>;
@@ -263,7 +271,7 @@ export default function CenturyProductBrowser({initialStyle,initialFinish,jkCata
       <div className="hidden" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={customer.website} onChange={e=>setCustomer(v=>({...v,website:e.target.value}))}/></label></div>
       {error&&<p className="text-red-700 p-3 bg-red-50 rounded-lg" role="alert">{error}</p>}
       {status&&<p className={'p-3 rounded-lg '+(sent?'text-green-800 bg-green-50':'text-blue-800 bg-blue-50')} role="status">{status}</p>}
-      <button type="submit" disabled={submitting||uploading||!hydrated||!ready||cart.length===0} className="w-full sm:w-auto px-8 py-3 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 disabled:opacity-50">
+      <button type="submit" disabled={submitting||uploading||!hydrated||!ready||!cartCompatible||cart.length===0} className="w-full sm:w-auto px-8 py-3 rounded-lg bg-blue-700 text-white font-semibold hover:bg-blue-800 disabled:opacity-50">
         {submitting?'Submitting…':uploading?'Uploading files…':'Request My Estimate'}
       </button>
       </fieldset>}

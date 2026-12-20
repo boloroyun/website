@@ -34,11 +34,11 @@ export function addCabinetLine(items:CabinetLine[],sku:string,quantity:number,sk
   if(current) return items.map(line=>line.sku===sku?{sku,quantity:Math.min(99,line.quantity+quantity)}:line);
   return items.length>=MAX_CART_LINES?items:[...items,{sku,quantity}];
 }
-export function exportCabinetCsv(styleName:string,items:CabinetLine[],lookup:(sku:string)=>{label:string;category:string}|undefined):string{
+export function exportCabinetCsv(styleName:string,items:CabinetLine[],lookup:(sku:string)=>{label:string;category:string;manufacturerSku?:string}|undefined):string{
   // Export only trusted catalog fields; escape spreadsheets' formula triggers and CSV separators.
   const safe=(value:string|number)=>{const str=String(value);const text=/^[=+\-@\t\r\n]/.test(str)?"'"+str:str;return '"'+text.replace(/"/g,'""')+'"';};
   return [['Door style','Cabinet code','Description','Category','Quantity'],...items.map(line=>{
     const item=lookup(line.sku);
-    return [styleName,line.sku,item?.label||'Cabinet',item?.category||'',line.quantity];
+    return [styleName,item?.manufacturerSku??line.sku,item?.label||'Cabinet',item?.category||'',line.quantity];
   })].map(row=>row.map(safe).join(',')).join('\r\n')+'\r\n';
 }

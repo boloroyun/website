@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {cabinetBrands} from '../lib/cabinet-brands';
-import {publicBrandCatalog,validateBrandPrices} from '../lib/brand-catalog';
+import {publicBrandCatalog,validateBrandPrices,validateReferencePrices} from '../lib/brand-catalog';
 import {validateManualEstimate,manualCartKey,readManualDraft,MANUAL_STYLE,validateManualLine,formatManualEstimate} from '../lib/manual-cabinet-estimate';
 import {validateEstimate,formatEstimate} from '../lib/21st-century-estimate';
 
@@ -57,4 +57,26 @@ test('verified catalog finish must be known and survives validation and estimate
   assert.match(formatEstimate(valid,data.brand,data.items),/Tortora \(Matte\)/);
   assert.throws(()=>validateEstimate({...payload,finish:''},data.brand,data.items));
   assert.throws(()=>validateBrandPrices([{sku:'TEST-SKU',styleSlug:payload.styleSlug,dealerCostCents:500}],data));
+});
+
+test('collection-qualified storage keys preserve actual printed manufacturer codes, and block cross-series cart requests',()=>{
+  const brand=cabinetBrands.find(b=>b.slug==='adornus')!;
+  const raw={brand,source:'Test source',specifications:[],items:[
+    {sku:'essential:W3042',manufacturerSku:'W3042',catalogSource:'Essential test',styleSlugs:['essential-series-fresno'],category:'Wall cabinets',label:'Wall cabinet',catalogPage:15,dimensions:'30 W x 42 H x 13 D'},
+    {sku:'metropolitan:W3042',manufacturerSku:'W3042',catalogSource:'Metropolitan test',styleSlugs:['metropolitan-series-shaker'],category:'Wall cabinets',label:'Wall cabinet',catalogPage:18,dimensions:'30 W x 42 H x 12 D'}
+  ]};
+  const data=publicBrandCatalog(raw,'adornus');
+  assert.equal(data.items[0].manufacturerSku,'W3042');
+  const estimate={...contact,styleSlug:'essential-series-fresno',items:[{sku:'essential:W3042',quantity:1}]};
+  const valid=validateEstimate(estimate,data.brand,data.items);
+  assert.match(formatEstimate(valid,data.brand,data.items),/W3042 x 1.*13 D/);
+  assert.doesNotMatch(formatEstimate(valid,data.brand,data.items),/essential:W3042/);
+  assert.throws(()=>validateEstimate({...estimate,styleSlug:'metropolitan-series-shaker'},data.brand,data.items));
+  assert.throws(()=>validateBrandPrices([{sku:'essential:W3042',styleSlug:'metropolitan-series-shaker',dealerCostCents:500}],data));
+  assert.throws(()=>publicBrandCatalog({...raw,items:[{...raw.items[0],styleSlugs:['emerald-white']}]},'adornus'));
+  const reference={sku:'essential:W3042',priceGroup:'Essential Series',listPriceCents:10000,source:'Essential test',catalogPage:15};
+  assert.deepEqual(validateReferencePrices([reference],data),[reference]);
+  assert.throws(()=>validateReferencePrices([{...reference,priceGroup:'Metropolitan Series'}],data));
+  assert.throws(()=>validateReferencePrices([{...reference,source:'Wrong source'}],data));
+  assert.ok(!JSON.stringify(data).includes('10000'));
 });

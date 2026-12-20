@@ -1,5 +1,6 @@
 import {centuryItems} from '@/lib/21st-century-catalog';
 import type {CabinetCatalogItem} from '@/lib/jk-catalog';
+import {itemAvailableForStyle} from '@/lib/brand-catalog';
 import {cabinetBrands,type CabinetBrand} from '@/lib/cabinet-brands';
 import {MAX_CART_LINES,validRequestId} from '@/lib/21st-century-cart';
 import {serviceOptions,needsZip,timelines,validateQuote,type QuoteImage} from '@/lib/quote-request';
@@ -34,7 +35,7 @@ export function validateEstimate(data:unknown,brand:CabinetBrand|undefined=centu
   const items=o.items.map((v)=>{
     if(!v||typeof v!=='object'||Array.isArray(v)) throw new Error('Invalid item');
     const item=v as Record<string,unknown>;
-    if(typeof item.sku!=='string'||!catalog.some(product=>product.sku===item.sku))throw new Error('Invalid cabinet code');
+    if(typeof item.sku!=='string'||!catalog.some(product=>product.sku===item.sku&&itemAvailableForStyle(product,styleSlug)))throw new Error('Invalid cabinet code for selected door style');
     if(typeof item.quantity!=='number'||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>99) throw new Error('Quantity must be from 1 to 99');
     if(seen.has(item.sku)) throw new Error('Duplicate cabinet code');
     seen.add(item.sku);
@@ -66,7 +67,7 @@ export function formatEstimate(payload:EstimatePayload,brand:CabinetBrand|undefi
   const style=brand?.styles.find(s=>s.slug===payload.styleSlug);
   const lines=payload.items.map((line,i)=>{
     const product=catalog.find(p=>p.sku===line.sku);
-    return (i+1)+'. '+line.sku+' x '+line.quantity+' — '+(product?.label||'Cabinet')+' ('+(product?.category||'')+')'+(product?.dimensions?' — '+product.dimensions:'');
+    return (i+1)+'. '+(product?.manufacturerSku??line.sku)+' x '+line.quantity+' — '+(product?.label||'Cabinet')+' ('+(product?.category||'')+')'+(product?.dimensions?' — '+product.dimensions:'')+(product?.catalogSource?' — '+product.catalogSource+' PDF page '+product.catalogPage:'');
   }).join('\n');
   return [
     'New '+(brand?.name||'Cabinetry')+' estimate request',

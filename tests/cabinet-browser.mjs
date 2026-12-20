@@ -66,6 +66,16 @@ page.on('request', async request => {
       brand:{slug:'vita',name:'Vita Cabinetry',styles:[{slug:'emerald-white',name:'Emerald White',image:'/images/cabinets/vita/emerald-white.jpg'}]},
       items:[{sku:'CI-TEST-SKU',category:'Wall cabinets',label:'Test verified item',dimensions:'30W x 42H x 12D',catalogPage:1}],source:'Isolated test fixture',specifications:[]
     })});
+    if(slug==='adornus')return request.respond({status:200,contentType:'application/json',body:JSON.stringify({
+      brand:{slug:'adornus',name:'Adornus Cabinetry',styles:[
+        {slug:'essential-series-fresno',name:'Fresno',collection:'Essential Series',image:'/images/cabinets/adornus/essential-series-fresno.webp'},
+        {slug:'metropolitan-series-shaker',name:'Shaker',collection:'Metropolitan Series'}
+      ]},
+      items:[
+        {sku:'essential:CI-WALL',manufacturerSku:'CI-WALL',styleSlugs:['essential-series-fresno'],category:'Wall cabinets',label:'Test cabinet',dimensions:'30 W x 42 H x 13 D',catalogPage:1,catalogSource:'Essential fixture'},
+        {sku:'metropolitan:CI-WALL',manufacturerSku:'CI-WALL',styleSlugs:['metropolitan-series-shaker'],category:'Wall cabinets',label:'Test cabinet',dimensions:'30 W x 42 H x 12 D',catalogPage:1,catalogSource:'Metropolitan fixture'}
+      ],source:'Isolated test fixture',specifications:[]
+    })});
     return request.respond({status:404,contentType:'application/json',body:JSON.stringify({message:'No detailed catalog imported'})});
   }
   if(request.method()==='POST'&&url.startsWith(host+'/api/cabinets/')&&url.endsWith('/estimate')){
@@ -473,6 +483,21 @@ try {
   assert.equal(capturedBrandEstimates[0].slug,'vita');
   assert.equal(capturedBrandEstimates[0].payload.mode,'catalog');
   assert.equal(capturedBrandEstimates[0].payload.items[0].sku,'CI-TEST-SKU');
+  await goto('/cabinets/brands/adornus?style=essential-series-fresno#cabinet-sizes');
+  await page.waitForSelector('[data-add-brand-sku="essential:CI-WALL"]');
+  assert.equal(await page.$('[data-add-brand-sku="metropolitan:CI-WALL"]'),null);
+  await page.$eval('[data-add-brand-sku="essential:CI-WALL"]',el=>el.click());
+  await page.waitForSelector('#estimate-cart input[aria-label="Quantity for CI-WALL"]');
+  assert.ok((await page.$eval('#estimate-cart',el=>el.innerText)).includes('13 D'));
+  assert.ok(!(await page.$eval('#estimate-cart',el=>el.innerText)).includes('essential:CI-WALL'));
+  await page.evaluate(()=>[...document.querySelectorAll('#century-door-styles button')].find(el=>el.textContent.includes('Shaker'))?.click());
+  await page.waitForFunction(()=>document.querySelector('#century-door-styles [role="alert"]')?.textContent.includes('Remove cabinets'));
+  assert.equal(await page.$('[data-add-brand-sku="metropolitan:CI-WALL"]'),null);
+  await page.$eval('#estimate-cart button.text-red-700',el=>el.click());
+  await page.evaluate(()=>[...document.querySelectorAll('#century-door-styles button')].find(el=>el.textContent.includes('Shaker'))?.click());
+  await page.waitForSelector('[data-add-brand-sku="metropolitan:CI-WALL"]');
+  assert.equal(await page.$('[data-add-brand-sku="essential:CI-WALL"]'),null);
+  console.log('PASS: cabinet collection isolation with actual display code and blocked cross-series cart switch');
   await goto('/cabinets/brands/cnc#cabinet-sizes');
   await page.waitForSelector('[data-manual-estimate="cnc"]');
   await page.waitForFunction(()=>{

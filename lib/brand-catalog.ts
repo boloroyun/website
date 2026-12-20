@@ -32,10 +32,13 @@ export function publicBrandCatalog(raw:unknown,slug:string):BrandCatalog{
     if(finish&&finishes?.length)throw new Error('Ambiguous finish');
     return {slug:styleSlug,name:text(s.name,120,true)!,code:text(s.code,60),collection:text(s.collection,120),finish,finishes,image};
   });
+  const knownStyles=new Set(styles.map(s=>s.slug));
   const items=data.items.map(i=>{
     if(!Number.isInteger(i.catalogPage)||i.catalogPage<1||i.catalogPage>10000)throw new Error('Invalid catalog page');
     if(i.weightLb!=null&&(typeof i.weightLb!=='number'||!Number.isFinite(i.weightLb)||i.weightLb<0||i.weightLb>100000))throw new Error('Invalid cabinet weight');
-    return {sku:text(i.sku,80,true)!,label:text(i.label,200,true)!,category:text(i.category,100,true)!,catalogPage:i.catalogPage,dimensions:text(i.dimensions,160),weightLb:i.weightLb??null,notes:text(i.notes,500)};
+    const styleSlugs=optionalTextList(i.styleSlugs,60);
+    if(styleSlugs&&(!styleSlugs.length||styleSlugs.some(s=>!knownStyles.has(s))))throw new Error('Invalid item style compatibility');
+    return {sku:text(i.sku,80,true)!,manufacturerSku:text(i.manufacturerSku,80),styleSlugs,catalogSource:text(i.catalogSource,250),label:text(i.label,200,true)!,category:text(i.category,100,true)!,catalogPage:i.catalogPage,dimensions:text(i.dimensions,160),weightLb:i.weightLb??null,notes:text(i.notes,500)};
   });
   if(new Set(styles.map(s=>s.slug)).size!==styles.length||new Set(items.map(i=>i.sku)).size!==items.length)throw new Error('Duplicate styles or item codes');
   const brand:CabinetBrand={slug,name:registered.name,styles,collections:optionalTextList(data.brand.collections,120)};
@@ -46,12 +49,12 @@ export type BrandPriceRow={sku:string;styleSlug:string;finish?:string;listPriceC
 export function validateBrandPrices(raw:unknown,catalog:BrandCatalog):BrandPriceRow[]{
   if(!Array.isArray(raw)||!raw.length)throw new Error('Price sheet must have at least one row');
   const fields=['listPriceCents','dealerCostCents','contractorPriceCents','retailPriceCents'] as const;
-  const codes=new Set(catalog.items.map(i=>i.sku));
+  const codes=new Map(catalog.items.map(i=>[i.sku,i]));
   const seen=new Set<string>();
   return raw.map(row=>{
     if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!['sku','styleSlug','finish',...fields].includes(k))||!codes.has(row.sku))throw new Error('Invalid private price row');
     const style=catalog.brand.styles.find(s=>s.slug===row.styleSlug);
-    if(!style)throw new Error('Invalid price style');
+    if(!style||!itemAvailableForStyle(codes.get(row.sku)!,style.slug))throw new Error('Invalid price style');
     const finish=style.finishes?.length?row.finish:style.finish;
     if(style.finishes?.length&&!style.finishes.includes(row.finish)||!style.finishes?.length&&row.finish!==undefined&&row.finish!==style.finish)throw new Error('Invalid price finish');
     const key=JSON.stringify([style.slug,finish||'',row.sku]);
@@ -64,5 +67,27 @@ export function validateBrandPrices(raw:unknown,catalog:BrandCatalog):BrandPrice
     }
     if(!fields.some(f=>result[f]!==undefined))throw new Error('Price row has no verified amount');
     return result;
+  });
+}
+
+export function itemAvailableForStyle(item:{styleSlugs?:readonly string[]},styleSlug:string){return !item.styleSlugs||item.styleSlugs.includes(styleSlug);}
+export type ReferencePriceRow={sku:string;priceGroup:string;listPriceCents:number;source:string;catalogPage:number};
+// Printed catalog-group prices are reference values, not confirmed dealer costs or style-specific selling prices.
+export function validateReferencePrices(raw:unknown,catalog:BrandCatalog):ReferencePriceRow[]{
+  if(!Array.isArray(raw)||!raw.length)throw new Error('Reference price file is empty');
+  const items=new Map(catalog.items.map(i=>[i.sku,i]));
+  const seen=new Set<string>();
+  return raw.map(row=>{
+    if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).some(k=>!['sku','priceGroup','listPriceCents','source','catalogPage'].includes(k)))throw new Error('Invalid reference price row');
+    const item=items.get(row.sku);
+    const group=text(row.priceGroup,120,true)!;
+    if(!item||!catalog.brand.styles.some(s=>s.collection===group&&itemAvailableForStyle(item,s.slug)))throw new Error('Invalid catalog price group');
+    if(!Number.isSafeInteger(row.listPriceCents)||row.listPriceCents<0||row.listPriceCents>100000000)throw new Error('Invalid reference amount');
+    const source=text(row.source,250,true)!;
+    if(source!==(item.catalogSource??catalog.source)||row.catalogPage!==item.catalogPage)throw new Error('Reference price source mismatch');
+    const key=JSON.stringify([row.sku,group]);
+    if(seen.has(key))throw new Error('Duplicate reference price row');
+    seen.add(key);
+    return {sku:item.sku,priceGroup:group,listPriceCents:row.listPriceCents,source,catalogPage:item.catalogPage};
   });
 }

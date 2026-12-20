@@ -49,3 +49,25 @@ Moving the 21st Century catalog source to database-only should follow verified i
 No production database records or existing deployed site have been changed. Verify local unit tests,
 full build and browser CI; use a verified isolated database and mock mail. Review preview, then obtain
 approval for production catalog imports and deployment. Price sheet data is not included.
+
+## Collection-scoped catalog rows and printed reference price imports
+
+VITA and Adornus catalog data are prepared separately from this public repository. Where a
+manufacturer repeats a code across series, a qualified internal `sku` key distinguishes the
+entries. Set `manufacturerSku` to the exact printed order code, `styleSlugs` to the
+verified compatible door style slugs, and `catalogSource` to the specbook name. The UI,
+quote and exported list show the printed code, not the internal storage key. The server
+rejects cross-collection code/style combinations.
+
+Printed prices in manufacturer specbooks may vary by collection, finish, modifications,
+discount and current dealer agreement. Store the printed reference amounts only as reference
+prices by `sku, priceGroup, listPriceCents, source, catalogPage`, separate from verified
+style/finish-specific cost and selling prices. The import validates the source page and
+collection. Neither kind of price is exposed through the public catalog API.
+
+```sh
+npx tsx scripts/import-brand-catalog.ts --brand adornus --private-catalog /secure/path/adornus-private-catalog.json --private-reference-prices /secure/path/adornus-private-reference-prices.json
+npx tsx scripts/import-brand-catalog.ts --brand vita --private-catalog /secure/path/vita-private-catalog.json --private-reference-prices /secure/path/vita-private-reference-prices.json
+```
+
+Dry-run validation is the default. Do not add the private JSON or PDF files to Git.

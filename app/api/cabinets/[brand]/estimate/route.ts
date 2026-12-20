@@ -55,7 +55,7 @@ export async function POST(request:NextRequest,{params}:{params:{brand:string}})
       payload=validated;
       details=formatEstimate(validated,catalog.brand,catalog.items);
       styleName=catalog.brand.styles.find(s=>s.slug===validated.styleSlug)?.name||'Cabinets';
-      if(validated.items.length===1)sku=validated.items[0].sku;
+      if(validated.items.length===1){const item=catalog.items.find(i=>i.sku===validated.items[0].sku);sku=item?.manufacturerSku??validated.items[0].sku;}
     }
   }catch(error){return fail(error instanceof Error?error.message:'Check the cabinet selection and contact details',400);}
   const styleDescription=styleName+(payload.finish?' — '+payload.finish:'');

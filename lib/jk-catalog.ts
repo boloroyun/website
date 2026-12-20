@@ -3,6 +3,7 @@ import type {CabinetBrand} from './cabinet-brands';
 export type CabinetCatalogItem = Readonly<{
   sku:string; category:string; label:string; catalogPage:number;
   dimensions?:string; weightLb?:number|null; notes?:string;
+  manufacturerSku?:string; styleSlugs?:string[]; catalogSource?:string;
 }>;
 export type JkCatalog = {brand:CabinetBrand; items:CabinetCatalogItem[]; source:string; specifications:string[]};
 export const JK_CATALOG_COLLECTION='LuxCabinetCatalog';
