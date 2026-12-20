@@ -7,7 +7,9 @@
   "git": {
     "deploymentEnabled": {
       "feature/cabinet-brands": false,
-      "feature/cabinet-catalog-photos": false
+      "feature/cabinet-catalog-photos": false,
+      "feature/jk-backend-catalog": false,
+      "feature/all-brand-estimates": false
     }
   }
 }

@@ -1,0 +1,51 @@
+# Estimate builders for every LUX cabinet manufacturer
+The shared cabinet brand page provides a Build Your Cabinet Estimate button on all 13 brands.
+Existing 21st Century verified SKU selection remains active without requiring database migration.
+J&K uses its existing planned private specbook import and API routes; every other brand uses the
+generic read-only catalog and estimate routes. Price files are never part of the public codebase.
+
+## Customer flow
+1. Select a known door style, finish where applicable, or request help choosing.
+2. Browse verified manufacturer codes and sizes **when the brand catalog has been imported**.
+   If the catalog is unavailable or not yet imported, enter desired dimensions in inches, a known
+   product code, cabinet type, and quantity. The screen and the quote explicitly flag these as
+   customer-supplied requests, not actual manufacturer SKUs or availability.
+3. Review the separate per-brand cart, edit quantities or remove lines, view door photo where
+   available, export CSV. Catalog and manual drafts have distinct keys so neither overwrites the other.
+4. Submit contact/project information and optional drawings. New-brand estimate requests are saved
+   to the existing QuoteRequest collection before attempted notification to the configured LUX
+   recipient. A failed save keeps the cart; an email failure after saving is accurately reported.
+
+## Backend and private import
+Use the same MongoDB database as the website. Catalog collection LuxCabinetCatalog, document ID
+is the exact registered brand slug. All customer-facing responses use explicit allowlist projection.
+LuxCabinetPrivatePrice stores prices separately, keyed by brand, style, finish and SKU
+(J&K retains its dedicated styleCode/SKU format). Prices are never fetched by the catalog API
+or sent by the browser. A private administrator-facing pricing editor is not included yet.
+Do not guess a missing price, style, code or size. Manual requests do not create catalog products.
+
+The generic import takes a private JSON document with `brand:{slug,name,styles,collections?}`,
+`items:[{sku,label,category,catalogPage,dimensions?,weightLb?,notes?}]`, `source`, and
+`specifications`. Styles use `slug,name,code?,collection?,finish?,finishes?,image?`.
+Use exact verified manufacturer source and approved local image paths.
+Private price rows use `sku,styleSlug,finish?` and one or more integer-cent price fields:
+`listPriceCents,dealerCostCents,contractorPriceCents,retailPriceCents`.
+
+```sh
+# validation only, no connection
+npx tsx scripts/import-brand-catalog.ts --brand vita --private-catalog /secure/path/vita-catalog.json
+# optional private pricing file (dry run)
+npx tsx scripts/import-brand-catalog.ts --brand vita --private-catalog /secure/path/vita-catalog.json --private-prices /secure/path/vita-prices.json
+# apply only after explicit approval, backup and verification of database name
+npx tsx scripts/import-brand-catalog.ts --brand vita --private-catalog /secure/path/vita-catalog.json --private-prices /secure/path/vita-prices.json --apply --expect-db APPROVED_DATABASE
+```
+
+For J&K use the dedicated script and private 451-item extracted catalog. See jk-backend-catalog.md.
+For 21st Century the generic importer can store its catalog and private prices, but the existing
+customer-facing verified SKU selector remains on the current price-free source for compatibility.
+Moving the 21st Century catalog source to database-only should follow verified import and testing.
+
+## Rollout
+No production database records or existing deployed site have been changed. Verify local unit tests,
+full build and browser CI; use a verified isolated database and mock mail. Review preview, then obtain
+approval for production catalog imports and deployment. Price sheet data is not included.
