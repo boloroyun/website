@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cabinetBrands, cabinetQuoteHref, cabinetSelection, cabinetSelectionText } from '../lib/cabinet-brands';
 import { cabinetMenu, withCabinetMenu } from '../lib/cabinet-navigation';
+import { cabinetDoorOptions, cabinetColorFamily, filterCabinetDoors, cabinetFinderLinks, catalogHasFinderSelection } from '../lib/cabinet-style-finder';
 
 test('catalog-supported manufacturers are unique and alphabetically ordered', () => {
   assert.equal(cabinetBrands.length, 13);
@@ -183,4 +184,80 @@ test('VITA catalog provides exact photos for every listed door style without pri
     assert.ok(style.image?.startsWith('/images/cabinets/vita/'), style.name + ' must have a local manufacturer-approved photo');
   }
   assert.equal(JSON.stringify(vita).includes('price'), false);
+});
+
+test('cross-brand finder exposes every published door and named finish without inventing products', () => {
+  const options = cabinetDoorOptions();
+  const expected = cabinetBrands.reduce((count,brand) => count + brand.styles.reduce((n,style) => n + (style.finishes?.length || 1),0),0);
+  assert.equal(options.length, expected);
+  assert.equal(new Set(options.map(o => o.id)).size, expected);
+  assert.ok(options.every(o => !('price' in o) && !('cost' in o)));
+  assert.equal(filterCabinetDoors(options,{brand:'cnc'}).length,0);
+});
+
+test('finder combines manufacturer, collection, door, finish and color without losing the selected quote finish', () => {
+  const options = cabinetDoorOptions();
+  const filtered = filterCabinetDoors(options,{brand:'adornus',collection:'Alusso Series',door:'SOHO',color:'White',finish:'Sunny White (Matte)'});
+  assert.equal(filtered.length,1);
+  const url = new URL(filtered[0].href,'https://isolated.test');
+  assert.equal(url.pathname,'/cabinets/brands/adornus');
+  assert.equal(url.hash,'#cabinet-sizes');
+  const selected = cabinetSelection('adornus',url.searchParams.get('style'),url.searchParams.get('finish'));
+  assert.equal(selected?.finish,'Sunny White (Matte)');
+  const help=new URL(filtered[0].helpHref,'https://isolated.test');
+  assert.equal(help.pathname,'/cabinets/estimate-cart');
+  assert.equal(help.searchParams.get('help'),'1');
+  assert.equal(help.searchParams.get('brand'),'adornus');
+  assert.equal(help.searchParams.get('style'),'alusso-series-soho');
+  assert.equal(help.searchParams.get('finish'),'Sunny White (Matte)');
+  assert.equal(selected?.collection,'Alusso Series');
+  assert.equal(filterCabinetDoors(options,{brand:'vita',color:'White',collection:'Emerald'}).length,1);
+  assert.equal(filterCabinetDoors(options,{brand:'vita',color:'White',collection:'Trillion'}).length,1);
+});
+
+test('finder searches catalog codes and multi-word door names across manufacturers, preserving size estimate links', () => {
+  const options = cabinetDoorOptions();
+  const match = filterCabinetDoors(options,{brand:'21st-century',query:'ds'});
+  assert.equal(match.length,1);
+  assert.equal(match[0].href,'/cabinets/brands/21st-century?style=dove-white-shaker#cabinet-sizes');
+  assert.deepEqual(filterCabinetDoors(options,{query:' WHITE shaker '}).map(o=>o.brand.slug).sort(),['21st-century','bryce']);
+  assert.equal(filterCabinetDoors(options,{query:'a door that does not exist'}).length,0);
+});
+
+test('color families are conservative and unclassified items remain browseable', () => {
+  assert.equal(cabinetColorFamily('Emerald Blue'),'Blue');
+  assert.equal(cabinetColorFamily('Dove White Shaker'),'White');
+  assert.equal(cabinetColorFamily('Avalon'),'Not specified');
+  assert.equal(cabinetColorFamily('Frost'),'Not specified');
+  assert.equal(cabinetColorFamily('Graystone'),'Not specified');
+  const options = cabinetDoorOptions();
+  assert.ok(filterCabinetDoors(options,{color:'Not specified'}).some(o=>o.style.slug==='avalon'));
+  const sorted = filterCabinetDoors(options,{sort:'color'});
+  assert.equal(sorted.at(-1)?.color,'Not specified');
+  const firstUnclassified = sorted.findIndex(o=>o.color==='Not specified');
+  assert.ok(firstUnclassified>0 && sorted.slice(firstUnclassified).every(o=>o.color==='Not specified'));
+  assert.ok(filterCabinetDoors(options,{photoOnly:true}).every(o=>!!o.style.image));
+});
+
+test('all published styles link to their exact brand and preserve valid multi-finish choices', () => {
+  for(const option of cabinetDoorOptions()){
+    const url=new URL(option.href,'https://isolated.test');
+    assert.equal(url.pathname,'/cabinets/brands/'+option.brand.slug);
+    assert.equal(url.hash,'#cabinet-sizes');
+    assert.equal(url.searchParams.get('style'),option.style.slug);
+    const selection=cabinetSelection(option.brand.slug,url.searchParams.get('style'),url.searchParams.get('finish'));
+    assert.equal(selection?.style,option.style.name);
+    assert.equal(selection?.finish,option.finish);
+  }
+  const brand=cabinetBrands.find(b=>b.slug==='adornus')!;
+  const style=brand.styles.find(s=>s.slug==='alusso-series-soho')!;
+  assert.ok(!cabinetFinderLinks(brand,style,'Invalid Finish').href.includes('finish='));
+});
+test('an unimported door or finish stays selected in manual estimate instead of silently losing selection',()=>{
+  const publicBrand=cabinetBrands.find(b=>b.slug==='adornus')!;
+  const soho=publicBrand.styles.find(s=>s.slug==='alusso-series-soho')!;
+  assert.equal(catalogHasFinderSelection(publicBrand,{...publicBrand,styles:[]},soho.slug,'Sunny White (Matte)'),false);
+  assert.equal(catalogHasFinderSelection(publicBrand,{...publicBrand,styles:[{...soho,finishes:['Tortora (Matte)']}]},soho.slug,'Sunny White (Matte)'),false);
+  assert.equal(catalogHasFinderSelection(publicBrand,publicBrand,soho.slug,'Sunny White (Matte)'),true);
+  assert.equal(catalogHasFinderSelection(publicBrand,publicBrand,'invalid','invalid'),true);
 });

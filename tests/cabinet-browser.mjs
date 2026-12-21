@@ -1,7 +1,9 @@
 // Browser smoke tests run ONLY against the local, isolated Next.js server.
 // Never permit access to external websites or send a real quote.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import puppeteer from 'puppeteer';
+import {validatePrivateCabinetPhotos} from '../lib/cabinet-private-photos.ts';
 
 const host = 'http://127.0.0.1:3100';
 const assertSingleHeader = async page => {
@@ -41,7 +43,11 @@ const assertUniformStoneCards = async page => {
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
 const captured = [];
-const capturedEstimates = [];
+const capturedMixed = [];
+const jkFixture={brand:{slug:'jk',name:'J&K Cabinetry',styles:[
+  {slug:'s-series-white',name:'White',code:'S8',collection:'S-Series',image:'/images/cabinets/jk/s-series-white.webp'},
+  {slug:'e-series-dove',name:'Dove',code:'E1',collection:'E-Series',image:'/images/cabinets/jk/e-series-dove.webp'}
+]},items:JSON.parse(readFileSync(new URL('./jk-catalog-fixture.json',import.meta.url),'utf8')),specifications:['Catalog construction specification'],source:'J&K VA Spring 2026 Specbook'};
 let mockUploadCount = 0;
 const unavailableOriginal = 'https://cdn.msisurfaces.com/images/colornames/fullslab/african-rainbow-granite.jpg';
 const browserErrors = [];
@@ -50,15 +56,39 @@ page.on('console', msg => { if (msg.type() === 'error') browserErrors.push(msg.t
 await page.setRequestInterception(true);
 page.on('request', async request => {
   const url = request.url();
+  if (request.method() === 'GET' && url === host + '/api/jk/catalog') {
+    return request.respond({status:200,contentType:'application/json',body:JSON.stringify(jkFixture)});
+  }
+  if(request.method()==='GET'&&url.startsWith(host+'/api/cabinets/')&&url.endsWith('/catalog')){
+    const slug=url.split('/').at(-2);
+    if(slug==='vita')return request.respond({status:200,contentType:'application/json',body:JSON.stringify({
+      brand:{slug:'vita',name:'Vita Cabinetry',styles:[{slug:'emerald-white',name:'Emerald White',image:'/images/cabinets/vita/emerald-white.jpg'}]},
+      items:[{sku:'CI-TEST-SKU',category:'Wall cabinets',label:'Test verified item',dimensions:'30W x 42H x 12D',catalogPage:1}],source:'Isolated test fixture',specifications:[]
+    })});
+    if(slug==='adornus')return request.respond({status:200,contentType:'application/json',body:JSON.stringify({
+      brand:{slug:'adornus',name:'Adornus Cabinetry',styles:[
+        {slug:'essential-series-fresno',name:'Fresno',collection:'Essential Series',image:'/images/cabinets/adornus/essential-series-fresno.webp'},
+        {slug:'metropolitan-series-shaker',name:'Shaker',collection:'Metropolitan Series'}
+      ]},
+      items:[
+        {sku:'essential:CI-WALL',manufacturerSku:'CI-WALL',styleSlugs:['essential-series-fresno'],category:'Wall cabinets',label:'Test cabinet',dimensions:'30 W x 42 H x 13 D',catalogPage:1,catalogSource:'Essential fixture'},
+        {sku:'metropolitan:CI-WALL',manufacturerSku:'CI-WALL',styleSlugs:['metropolitan-series-shaker'],category:'Wall cabinets',label:'Test cabinet',dimensions:'30 W x 42 H x 12 D',catalogPage:1,catalogSource:'Metropolitan fixture'}
+      ],source:'Isolated test fixture',specifications:[]
+    })});
+    return request.respond({status:404,contentType:'application/json',body:JSON.stringify({message:'No detailed catalog imported'})});
+  }
+  if(request.method()==='POST'&&url===host+'/api/cabinets/estimate'){
+    const payload=JSON.parse(request.postData()||'{}');
+    capturedMixed.push(payload);
+    const cnc=payload.items.some(i=>i.brandSlug==='cnc');
+    const failed=capturedMixed.length===1||(cnc&&capturedMixed.filter(p=>p.items.some(i=>i.brandSlug==='cnc')).length===1);
+    return request.respond({status:failed?503:200,contentType:'application/json',body:JSON.stringify(failed?{success:false,message:'Mock database failure; cart retained'}:{success:true,saved:true,quoteId:'mock-cabinet-estimate',notification:'failed',confirmation:'accepted'})});
+  }
   if (request.method() === 'POST' && url === host + '/api/quotes') {
     captured.push(JSON.parse(request.postData() || '{}'));
     return request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, id: 'mock-quote-only' }) });
   }
-  if (request.method() === 'POST' && url === host + '/api/21st-century/estimate') {
-    capturedEstimates.push(JSON.parse(request.postData() || '{}'));
-    const failed=capturedEstimates.length===1;
-    return request.respond({status:failed?503:200,contentType:'application/json',body:JSON.stringify(failed?{success:false,message:'Mock email and database failure; cart retained'}:{success:true,saved:true,quoteId:'mock-cabinet-estimate',notification:'failed',confirmation:'failed'})});
-  }
+
   if (request.method() === 'POST' && url === host + '/api/uploads/sign') {
     mockUploadCount++;
     return request.respond({status:200,contentType:'application/json',body:JSON.stringify({publicId:'ci-upload-'+mockUploadCount,secureUrl:'https://res.cloudinary.com/lux-test/image/upload/ci-upload-'+mockUploadCount+'.jpg',width:1920,height:1440})});
@@ -89,7 +119,7 @@ const clickByText = async (selector, label) => {
 try {
   await page.setViewport({width: 1365, height: 900});
   await goto('/cabinets/brands/21st-century');
-  await page.waitForSelector('[data-add-century-sku="B09"]');
+  await page.waitForSelector('[data-add-century-sku="B09"]:not(:disabled)');
   await page.waitForFunction(() => Object.keys(document.querySelector('[data-add-century-sku="B09"]')||{}).some(key=>key.startsWith('__reactProps')));
   assert.equal(await page.$eval('[data-add-century-sku="B09"]',el=>el.disabled),false,'Add to Cart must not be silently disabled when style is missing');
   await page.click('[data-add-century-sku="B09"]');
@@ -102,17 +132,15 @@ try {
   assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]', img => img.complete && img.naturalWidth > 0 && img.getAttribute('alt')?.includes('cabinet door sample')), 'selected door photo renders in estimate cart');
   assert.match(await page.$eval('#estimate-cart [data-cart-style-name]', el => el.textContent), /Avalon|Wild Wood|Aspen|Sedona|Gray Stone|Dove White Shaker|Charlton|Perla|Glacier|Sterling|Kingston|Nova|White Stone|Vista|Barley|Willow|Sierra/);
   await page.evaluate(() => [...document.querySelectorAll('#century-door-styles button')].find(el => el.textContent.includes('Vista'))?.click());
-  await page.waitForFunction(() => document.querySelector('#estimate-cart [data-cart-style-name]')?.textContent?.includes('Vista'));
-  assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]', img => img.src.includes('/images/cabinets/21st-century/vista.') && img.complete && img.naturalWidth > 0), 'changing the chosen door style updates the cart photo to Vista');
-  assert.match(await page.$eval('#estimate-cart',el=>el.textContent),/1 cabinets/);
   await page.click('[data-add-century-sku="B09"]');
-  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-mixed-cart-line]').length===2);
+  assert.ok(await page.$eval('[data-cart-style="vista"] [data-cart-style-photo]',img=>img.src.includes('/vista.')));
+  assert.ok(await page.$('[data-cart-style="avalon"]'));
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
-  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='2'&&document.querySelector('[data-cart-style-name]')?.textContent?.includes('Vista'));
-  await page.click('#estimate-cart button');
-  await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
-  await page.click('[data-add-century-sku="B09"]');
-  await page.waitForFunction(()=>document.querySelector('#estimate-cart input[aria-label="Quantity for B09"]')?.value==='1');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-mixed-cart-line]').length===2);
+  await page.$eval('[data-cart-style="avalon"] button',el=>el.click());
+  await page.waitForSelector('[data-cart-style="avalon"]',{hidden:true});
+  assert.equal(await page.$eval('[data-cart-style="vista"] input',el=>el.value),'1');
   await page.type('#cabinet-estimate-contact input[autocomplete="name"]','CI Test Customer');
   await page.type('#cabinet-estimate-contact input[autocomplete="email"]','ci-example@invalid.test');
   await page.type('#cabinet-estimate-contact input[autocomplete="tel"]','2025550101');
@@ -138,6 +166,8 @@ try {
     });
     assert.ok(layout.listHeight<=193&&layout.scrollable&&layout.thumbWidth<=65&&layout.thumbHeight<=65&&layout.belowUploader&&layout.clickable, 'large uploads are compact and cannot obscure submit: '+JSON.stringify(layout));
   };
+  assert.equal(mockUploadCount,0,'preparation did not call the signed upload endpoint');
+  assert.equal(capturedMixed.length,0,'private photos are not transmitted until form submission');
   await assertUploadLayout();
   await page.setViewport({width:390,height:844});
   await assertUploadLayout();
@@ -147,17 +177,22 @@ try {
   await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact')?.innerText.includes('3 file(s) ready to include.'));
   await page.click('#cabinet-estimate-contact button[type="submit"]');
   await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact [role="alert"]')?.textContent?.includes('cart retained'));
-  assert.equal(await page.$eval('#estimate-cart input[aria-label="Quantity for B09"]',el=>el.value),'1','failed request leaves the cabinet cart intact');
+  assert.equal(await page.$eval('[data-cart-style="vista"] input',el=>el.value),'1','failed request leaves the cabinet cart intact');
   await page.click('#cabinet-estimate-contact button[type="submit"]');
   await page.waitForSelector('[data-estimate-result]');
   assert.match(await page.$eval('[data-estimate-result]',el=>el.textContent),/mock-cabinet-estimate/);
   assert.match(await page.$eval('[data-estimate-result]',el=>el.textContent),/notification email could not be sent/);
-  assert.equal(capturedEstimates.length,2);
-  assert.equal(capturedEstimates[0].requestId,capturedEstimates[1].requestId);
-  assert.equal(capturedEstimates[1].styleSlug,'vista');
-  assert.equal(capturedEstimates[1].images.length,3,'removed images are not included in the request');
-  assert.equal(mockUploadCount,4,'all four large photos uploaded using the mock');
-  assert.deepEqual(capturedEstimates[1].items,[{sku:'B09',quantity:1}]);
+  assert.equal(capturedMixed.length,2);
+  assert.equal(capturedMixed[0].requestId,capturedMixed[1].requestId);
+  assert.equal(capturedMixed[1].items[0].styleSlug,'vista');
+  assert.equal(capturedMixed[1].privatePhotos.length,3,'removed images are not included in the request');
+  const prepared=validatePrivateCabinetPhotos(capturedMixed[1].privatePhotos);
+  assert.equal(prepared.length,3);assert.ok(prepared.every(p=>p.width<=1600&&p.height<=1600&&p.bytes<=400*1024),'actual browser JPEGs pass the server validator');
+  assert.ok(!capturedMixed[1].images,'no third-party photo links in request');
+  assert.equal(mockUploadCount,0,'no external or signed upload before submission');
+  assert.deepEqual(capturedMixed[0].privatePhotos,capturedMixed[1].privatePhotos,'retry retains exact prepared photos');
+  for(const photo of capturedMixed[1].privatePhotos){const b=Buffer.from(photo.jpegBase64,'base64');assert.ok(b.length<=400*1024&&b[0]===255&&b[1]===216);assert.deepEqual(Object.keys(photo),['jpegBase64']);}
+  assert.deepEqual(capturedMixed[1].items,[{kind:'catalog',brandSlug:'21st-century',styleSlug:'vista',sku:'B09',quantity:1}]);
   await page.reload({waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('Your cart is empty'));
   console.log('PASS: cabinet cart refresh persistence, failure retention, honest saved notification and retry reference');
@@ -231,39 +266,21 @@ try {
   await page.waitForFunction(() => location.pathname === '/cabinets/brands');
   await goto('/cabinets/brands/bryce');
   await assertSingleHeader(page);
-  const bryceQuoteLink = 'a[href*="cabinetBrand=bryce"][href*="cabinetStyle=white-shaker"]';
-  await page.waitForSelector(bryceQuoteLink, {visible:true});
-  await page.waitForFunction(selector => Object.keys(document.querySelector(selector)||{}).some(key=>key.startsWith('__reactProps')), {}, bryceQuoteLink);
-  // Activate the card's actual link, avoiding a sticky navigation overlay while scrolling in CI.
-  await page.$eval(bryceQuoteLink, link => { link.scrollIntoView({block:'center'}); link.click(); });
-  await page.waitForFunction(() => location.pathname === '/quote' && location.search.includes('cabinetBrand=bryce'), {timeout:60000});
-  await page.waitForFunction(() => document.body.innerText.includes('Door style: White Shaker'));
-  await page.type('#name', 'CI Test Customer');
-  await page.type('#email', 'ci-example@invalid.test');
-  await page.type('#phone','2025550101');
-  await page.select('#project-type','Kitchen');
-  await page.select('#quote-service','Cabinets only');
-  await page.click('button[type="submit"]');
-  // The isolated environment intentionally has no real database backing the
-  // destination homepage. Verify the quote was sent and the form reset rather
-  // than requiring the follow-up homepage to resolve successfully.
-  const started = Date.now();
-  while (captured.length === 0 && Date.now() - started < 20000) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  if (captured.length !== 1) {
-    const details = await page.evaluate(() => ({
-      pathname: location.pathname,
-      valid: document.querySelector('form')?.checkValidity(),
-      invalidFields: [...document.querySelectorAll('input,textarea')].filter(e => !e.checkValidity()).map(e => ({id:e.id,message:e.validationMessage})),
-      body: document.body.innerText.slice(-400)
-    }));
-    throw new Error('Expected one mocked quote POST: ' + JSON.stringify({details,browserErrors,captured:captured.length}));
-  }
-  await page.waitForFunction(() => document.body.innerText.includes('Your quote request has been received'), { timeout: 20000 });
-  assert.match(captured[0].cabinetDetails, /Cabinet brand: Bryce Cabinetry/);
-  assert.match(captured[0].cabinetDetails, /Door style: White Shaker/);
-  assert.equal(captured[0].email, 'ci-example@invalid.test');
+  const bryceQuoteLink = 'a[href*="brand=bryce"][href*="style=white-shaker"][href*="help=1"]';
+  await page.waitForSelector(bryceQuoteLink,{visible:true});
+  await page.$eval(bryceQuoteLink,link=>link.click());
+  await page.waitForFunction(()=>location.pathname==='/cabinets/estimate-cart'&&location.search.includes('brand=bryce'));
+  await page.waitForFunction(()=>document.body.innerText.includes('Preferred brand: Bryce Cabinetry')&&document.body.innerText.includes('White Shaker'));
+  await page.type('#cabinet-estimate-contact input[autocomplete="name"]','CI Test Customer');
+  await page.type('#cabinet-estimate-contact input[autocomplete="email"]','ci-example@invalid.test');
+  await page.type('#cabinet-estimate-contact input[autocomplete="tel"]','2025550101');
+  await page.waitForSelector('#cabinet-estimate-contact button[type="submit"]:not(:disabled)');
+  await page.$eval('#cabinet-estimate-contact button[type="submit"]',el=>el.click());
+  await page.waitForSelector('[data-estimate-result]');
+  assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,0);
+  assert.equal(capturedMixed.at(-1).preference.brandSlug,'bryce');
+  assert.equal(capturedMixed.at(-1).preference.styleSlug,'white-shaker');
+  assert.equal(capturedMixed.at(-1).email,'ci-example@invalid.test');
 
   await page.setViewport({width: 390, height: 844, isMobile: true, hasTouch: true});
   await goto('/cabinets/brands');
@@ -399,7 +416,136 @@ try {
   assert.ok(cardQuote);
   await page.click('[data-stone-quote]');
   await page.waitForFunction(expected => location.pathname === '/quote' && new URLSearchParams(location.search).get('productName') === expected, {timeout:20000}, cardQuote);
-  console.log('PASS: desktop/mobile uniform supplier cards, visible quote actions, distinct full-photo viewer, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
+  await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
+  await goto('/cabinets/brands/jk?style=e-series-dove#cabinet-sizes');
+  await page.waitForSelector('[data-add-jk-sku="B30"]:not(:disabled)');
+  await page.$eval('[data-add-jk-sku="B30"]',el=>el.click());
+  await page.waitForSelector('[data-cart-brand="jk"]');
+  assert.ok(await page.$eval('[data-cart-brand="jk"] [data-cart-style-photo]',img=>img.src.includes('e-series-dove.webp')));
+  const brandSlugs=['21st-century','adornus','bryce','cabinetsall','cnc','craft','ecowood-usa','fabuwood','forevermore','golden-home','jk','k2-kitchen','vita'];
+  for(const slug of brandSlugs){
+    await goto('/cabinets/brands/'+slug);
+    await page.waitForSelector('[data-build-cabinet-estimate="'+slug+'"]');
+    await page.waitForSelector('#cabinet-sizes');
+  }
+  await goto('/cabinets/brands/vita?style=emerald-white#cabinet-sizes');
+  await page.waitForSelector('[data-add-brand-sku="CI-TEST-SKU"]:not(:disabled)');
+  await page.$eval('[data-add-brand-sku="CI-TEST-SKU"]',el=>el.click());
+  await page.waitForSelector('[data-cart-brand="vita"]');
+  await page.waitForSelector('[data-cart-brand="jk"]');
+  await goto('/cabinets/brands/adornus?style=essential-series-fresno#cabinet-sizes');
+  await page.waitForSelector('[data-add-brand-sku="essential:CI-WALL"]:not(:disabled)');
+  assert.equal(await page.$('[data-add-brand-sku="metropolitan:CI-WALL"]'),null);
+  await page.$eval('[data-add-brand-sku="essential:CI-WALL"]',el=>el.click());
+  await page.waitForSelector('[data-cart-style="essential-series-fresno"]');
+  await page.evaluate(()=>[...document.querySelectorAll('#century-door-styles button')].find(el=>el.textContent.includes('Shaker'))?.click());
+  await page.waitForSelector('[data-add-brand-sku="metropolitan:CI-WALL"]');
+  assert.equal(await page.$('[data-add-brand-sku="essential:CI-WALL"]'),null);
+  await page.$eval('[data-add-brand-sku="metropolitan:CI-WALL"]',el=>el.click());
+  await page.waitForSelector('[data-cart-style="metropolitan-series-shaker"]');
+  assert.match(await page.$eval('[data-cart-style="essential-series-fresno"]',el=>el.innerText),/13 D/);
+  assert.match(await page.$eval('[data-cart-style="metropolitan-series-shaker"]',el=>el.innerText),/12 D/);
+  await goto('/cabinets/brands/cnc#cabinet-sizes');
+  await page.waitForSelector('[data-add-measured-cabinet]:not(:disabled)');
+  assert.match(await page.$eval('[data-manual-estimate="cnc"] button[aria-pressed="true"]',el=>el.textContent),/Help me choose/);
+  await page.select('[data-manual-type]','Wall cabinet');
+  for(const [dimension,value] of [['width','30'],['height','42'],['depth','12']])await page.type('[data-manual-dimension="'+dimension+'"]',value);
+  await page.$eval('[data-add-measured-cabinet]',el=>el.click());
+  await page.waitForSelector('[data-manual-cart-line]');
+  await goto('/cabinets/estimate-cart');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-mixed-cart-line]').length===5);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>document.querySelectorAll('[data-mixed-cart-line]').length===5);
+  assert.ok(await page.evaluate(()=>document.querySelector('main').scrollWidth<=window.innerWidth+2));
+  assert.match(await page.$eval('[data-manual-cart-line]',el=>el.innerText),/W 30 in/);
+  const form='#cabinet-estimate-contact';
+  await page.type(form+' input[autocomplete="name"]','CI Mixed Customer');
+  await page.type(form+' input[autocomplete="email"]','ci-mixed@example.test');
+  await page.type(form+' input[autocomplete="tel"]','2025550101');
+  await page.$eval(form+' button[type="submit"]',el=>el.click());
+  await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact [role="alert"]')?.textContent.includes('Mock database failure'));
+  assert.equal(await page.$$eval('[data-mixed-cart-line]',nodes=>nodes.length),5);
+  await page.$eval(form+' button[type="submit"]',el=>el.click());
+  await page.waitForSelector('[data-estimate-result]');
+  const mixed=capturedMixed.filter(p=>p.items.some(i=>i.brandSlug==='cnc'));
+  assert.equal(mixed.length,2);assert.equal(mixed[0].requestId,mixed[1].requestId);
+  assert.equal(mixed[1].items.length,5);assert.equal(new Set(mixed[1].items.map(i=>i.brandSlug)).size,4);
+  assert.ok(mixed[1].items.some(i=>i.kind==='manual'&&i.brandSlug==='cnc'&&i.width===30));
+  assert.ok(!/priceCents|dealerCost|"display"/i.test(JSON.stringify(mixed)));
+  await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.innerText.includes('Your cart is empty'));
+  await goto('/cabinets/estimate-cart?help=1&brand=jk');
+  await page.waitForSelector('[data-request-help][aria-pressed="true"]');
+  await page.type(form+' input[autocomplete="name"]','CI Help Customer');
+  await page.type(form+' input[autocomplete="email"]','ci-help@example.test');
+  await page.type(form+' input[autocomplete="tel"]','2025550101');
+  await page.type(form+' textarea','Need help measuring.');
+  await page.evaluate(async () => {
+    const canvas=document.createElement('canvas');canvas.width=600;canvas.height=400;
+    canvas.getContext('2d').fillRect(0,0,600,400);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg'));
+    const transfer=new DataTransfer();transfer.items.add(new File([blob],'synthetic-help.jpg',{type:'image/jpeg'}));
+    const input=document.querySelector('#cabinet-estimate-contact input[type="file"]');input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  await page.waitForFunction(()=>document.querySelector('#cabinet-estimate-contact')?.innerText.includes('1 file(s) ready to include.'));
+  await page.waitForSelector(form+' button[type="submit"]:not(:disabled)');
+  await page.$eval(form+' button[type="submit"]',el=>el.click());
+  await page.waitForSelector('[data-estimate-result]');
+  assert.equal(capturedMixed.at(-1).mode,'help');assert.equal(capturedMixed.at(-1).privatePhotos.length,1);
+  assert.equal(capturedMixed.at(-1).items.length,0);
+  assert.equal(capturedMixed.at(-1).preference.brandSlug,'jk');
+  assert.equal(validatePrivateCabinetPhotos(capturedMixed.at(-1).privatePhotos).length,1);
+  console.log('PASS: all 13 estimate entry points; catalog and manual selections across brands in one cart; retry, refresh and unknown-size form');
+  // Cross-brand finder passes a verified style/finish to the shared cart;
+  // the mock detailed catalog omits SOHO, so its selected finish must survive in manual mode.
+  await page.setViewport({width:1365,height:900,isMobile:false});
+  await goto('/cabinets/brands');
+  await page.click('main a[href="/cabinets/styles"]');
+  await page.waitForFunction(() => location.pathname === '/cabinets/styles');
+  await page.waitForFunction(() => {
+    const select = document.querySelector('#finder-brand');
+    return select && Object.keys(select).some(key => key.startsWith('__reactProps'));
+  });
+  await page.select('#finder-brand','adornus');
+  await page.select('#finder-collection','Alusso Series');
+  await page.select('#finder-door','SOHO');
+  await page.select('#finder-color','White');
+  await page.select('#finder-finish','Sunny White (Matte)');
+  await page.waitForFunction(() => document.querySelectorAll('[data-cabinet-result]').length === 1);
+  const finderSize = await page.$eval('[data-cabinet-result] a[href*="#cabinet-sizes"]',link=>link.href);
+  const finderUrl = new URL(finderSize);
+  assert.equal(finderUrl.pathname,'/cabinets/brands/adornus');
+  assert.equal(finderUrl.searchParams.get('style'),'alusso-series-soho');
+  assert.equal(finderUrl.searchParams.get('finish'),'Sunny White (Matte)');
+  const finderHelp=await page.$eval('[data-cabinet-result] a[href^="/cabinets/estimate-cart?"]',link=>link.href);
+  assert.equal(new URL(finderHelp).searchParams.get('finish'),'Sunny White (Matte)');
+  await page.click('[data-cabinet-result] a[href*="#cabinet-sizes"]');
+  await page.waitForSelector('[data-manual-estimate="adornus"]');
+  await page.waitForFunction(() => document.querySelector('[data-manual-estimate] button[aria-pressed="true"]')?.textContent.includes('SOHO'));
+  assert.equal(await page.$eval('[data-manual-estimate] select:not([data-manual-type])',el=>el.value),'Sunny White (Matte)');
+  await page.waitForSelector('[data-add-measured-cabinet]:not(:disabled)');
+  await page.type('[data-manual-code]','CI-FINDER-CODE');
+  await page.$eval('[data-add-measured-cabinet]',el=>el.click());
+  await page.waitForSelector('[data-cart-style="alusso-series-soho"]');
+  assert.match(await page.$eval('[data-cart-style="alusso-series-soho"]',el=>el.innerText),/Sunny White \(Matte\)/);
+  await goto('/cabinets/estimate-cart');
+  await page.waitForSelector('[data-cart-style="alusso-series-soho"]');
+  assert.match(await page.$eval('[data-cart-style="alusso-series-soho"]',el=>el.innerText),/Sunny White \(Matte\)/);
+  await goto('/cabinets/styles');
+  await page.waitForFunction(() => Object.keys(document.querySelector('#finder-brand')||{}).some(key=>key.startsWith('__reactProps')));
+  await clickByText('button','Reset all filters');
+  await page.type('#cabinet-search','white shaker');
+  await page.waitForFunction(() => document.querySelectorAll('[data-cabinet-result]').length === 2);
+  assert.ok(await page.$eval('[data-cabinet-result-count]',el=>el.innerText.includes('2 door options')));
+  assert.ok(await page.$eval('[data-cabinet-result] a[href*="cabinet-sizes"]',el=>el.href.includes('style=dove-white-shaker')));
+  await page.setViewport({width:390,height:844,isMobile:true});
+  assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2),'finder fits on mobile');
+  await clickByText('button','Reset all filters');
+  await page.select('#finder-brand','cnc');
+  await page.waitForFunction(() => document.querySelector('[data-cabinet-result-count]')?.innerText.includes('0 door options'));
+  assert.ok(await page.$eval('main',el=>el.innerText.includes('door catalog is not yet available online')));
+  await clickByText('button','Clear filters');
+  await page.waitForFunction(() => document.querySelectorAll('[data-cabinet-result]').length > 2);
+  console.log('PASS: unified cabinet style finder, selection, cart persistence and desktop/mobile uniform supplier cards, visible quote actions, distinct full-photo viewer, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
 } finally {
   await page.close();
   await browser.close();

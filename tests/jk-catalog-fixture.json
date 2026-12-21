@@ -1,0 +1,43 @@
+[
+  {
+    "sku": "B30",
+    "catalogPage": 20,
+    "dimensions": "30W x 34-1/2H x 24D",
+    "weightLb": 81.0,
+    "category": "Base cabinets",
+    "label": "Base cabinet"
+  },
+  {
+    "sku": "W3042",
+    "catalogPage": 27,
+    "dimensions": "30W x 42H x 12D",
+    "weightLb": 60.0,
+    "category": "Wall cabinets",
+    "label": "Wall cabinet"
+  },
+  {
+    "sku": "WP308427",
+    "catalogPage": 32,
+    "dimensions": "30W x 84H x 27D",
+    "weightLb": 196.0,
+    "category": "Tall & pantry cabinets",
+    "label": "Pantry cabinet"
+  },
+  {
+    "sku": "OC31.58427",
+    "catalogPage": 33,
+    "dimensions": "31.5W x 84H x 27D",
+    "weightLb": null,
+    "category": "Tall & pantry cabinets",
+    "label": "Tall oven cabinet with two bottom drawers"
+  },
+  {
+    "sku": "DWR (L/R)",
+    "catalogPage": 41,
+    "dimensions": "3W x 34-1/2H x 24D",
+    "weightLb": 10.0,
+    "category": "Panels & fillers",
+    "label": "Dishwasher return panel (left/right)",
+    "notes": "Manufacturer lists variant choices; confirm exact orientation or glass insert code before ordering."
+  }
+]

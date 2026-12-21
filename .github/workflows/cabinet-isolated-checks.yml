@@ -16,6 +16,23 @@ on:
       - 'tests/21st-century-estimate-cart.test.ts'
       - 'lib/21st-century-estimate.ts'
       - 'app/api/21st-century/**'
+      - 'app/api/jk/**'
+      - 'lib/jk-catalog*.ts'
+      - 'app/api/cabinets/**'
+      - 'lib/brand-catalog*.ts'
+      - 'lib/manual-cabinet-estimate.ts'
+      - 'scripts/import-brand-catalog.ts'
+      - 'tests/all-brand-estimates.test.ts'
+      - 'tests/shared-cabinet-workflow.test.ts'
+      - 'tests/cabinet-private-photos.test.ts'
+      - 'tests/synthetic-private-photo.json'
+      - 'tests/mixed-cabinet-cart.test.ts'
+      - 'lib/mixed-cabinet-*.ts'
+      - 'lib/cabinet-request-workflow.ts'
+      - 'lib/quote-delivery.ts'
+      - 'tests/jk-catalog-fixture.json'
+      - 'scripts/import-jk-catalog.ts'
+      - 'tests/jk-catalog.test.ts'
       - 'lib/21st-century-catalog.ts'
       - 'components/CenturyProductBrowser.tsx'
       - 'tests/cabinet-browser.mjs'
@@ -34,8 +51,8 @@ jobs:
       CI: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
       PUPPETEER_SKIP_DOWNLOAD: 'true'
-      DATABASE_URL: 'mongodb://127.0.0.1:27017/lux_cabinet_ci'
-      MONGODB_URI: 'mongodb://127.0.0.1:27017/lux_cabinet_ci'
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/lux_cabinet_ci?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000'
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/lux_cabinet_ci?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000'
       NEXTAUTH_URL: 'http://127.0.0.1:3000'
       NEXTAUTH_SECRET: 'ci-no-production-secrets-only'
       ADMIN_API_BASE: 'http://127.0.0.1:3999'
@@ -58,7 +75,7 @@ jobs:
       - name: Generate Prisma client without database connection
         run: npx prisma generate
       - name: Verify cabinet menu and quote selection
-        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/21st-century-estimate-cart.test.ts tests/stone-catalog.test.ts
+        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/21st-century-estimate-cart.test.ts tests/stone-catalog.test.ts tests/jk-catalog.test.ts tests/all-brand-estimates.test.ts tests/mixed-cabinet-cart.test.ts tests/shared-cabinet-workflow.test.ts tests/cabinet-private-photos.test.ts
       - name: Verify locally hosted cabinet images
         run: node scripts/verify-cabinet-images.mjs
       - name: Typecheck
@@ -77,5 +94,5 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
-          node tests/cabinet-browser.mjs
+          npx tsx tests/cabinet-browser.mjs
 
