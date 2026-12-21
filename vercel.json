@@ -9,7 +9,9 @@
       "feature/cabinet-brands": false,
       "feature/cabinet-catalog-photos": false,
       "feature/jk-backend-catalog": false,
-      "feature/all-brand-estimates": false
+      "feature/all-brand-estimates": false,
+      "feature/cabinet-style-finder": false,
+      "feature/unified-cabinet-shopping": false
     }
   }
 }
