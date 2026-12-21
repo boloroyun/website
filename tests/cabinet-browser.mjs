@@ -126,7 +126,16 @@ try {
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForSelector('[role="alert"]');
   assert.match(await page.$eval('[role="alert"]',el=>el.textContent),/select a door style/i);
-  await page.click('#century-door-styles button');
+  // The missing-style hint scrolls smoothly. Wait for a clickable, stable target.
+  const firstStyle = '#century-door-styles button:not(:disabled)';
+  await page.waitForSelector(firstStyle);
+  await page.$eval(firstStyle, button => button.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForFunction(selector => {
+    const button = document.querySelector(selector);
+    const box = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(box.x + box.width/2, box.y + box.height/2));
+  }, {}, firstStyle);
+  await page.click(firstStyle);
   await page.waitForFunction(()=>document.querySelector('#century-door-styles [aria-pressed="true"]'));
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('B09'));
