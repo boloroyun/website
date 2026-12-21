@@ -399,7 +399,42 @@ try {
   assert.ok(cardQuote);
   await page.click('[data-stone-quote]');
   await page.waitForFunction(expected => location.pathname === '/quote' && new URLSearchParams(location.search).get('productName') === expected, {timeout:20000}, cardQuote);
-  console.log('PASS: desktop/mobile uniform supplier cards, visible quote actions, distinct full-photo viewer, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
+
+  // Cross-brand door finder: filters remain client-local, and a finish is passed
+  // to the established quote route without submitting a real estimate.
+  await page.setViewport({width:1365,height:900,isMobile:false});
+  await goto('/cabinets/brands');
+  await page.click('main a[href="/cabinets/styles"]');
+  await page.waitForFunction(() => location.pathname === '/cabinets/styles');
+  await page.waitForFunction(() => {
+    const select = document.querySelector('#finder-brand');
+    return select && Object.keys(select).some(key => key.startsWith('__reactProps'));
+  });
+  await page.select('#finder-brand','adornus');
+  await page.select('#finder-collection','Alusso Series');
+  await page.select('#finder-door','SOHO');
+  await page.select('#finder-color','White');
+  await page.select('#finder-finish','Sunny White (Matte)');
+  await page.waitForFunction(() => document.querySelectorAll('[data-cabinet-result]').length === 1);
+  const finderQuote = await page.$eval('[data-cabinet-result] a[href^="/quote?"]',link=>link.href);
+  const finderParams = new URL(finderQuote).searchParams;
+  assert.equal(finderParams.get('cabinetBrand'),'adornus');
+  assert.equal(finderParams.get('cabinetStyle'),'alusso-series-soho');
+  assert.equal(finderParams.get('cabinetFinish'),'Sunny White (Matte)');
+  await clickByText('button','Reset all filters');
+  await page.type('#cabinet-search','white shaker');
+  await page.waitForFunction(() => document.querySelectorAll('[data-cabinet-result]').length === 2);
+  assert.ok(await page.$eval('[data-cabinet-result-count]',el=>el.innerText.includes('2 door options')));
+  assert.ok(await page.$eval('[data-cabinet-result] a[href*="cabinet-sizes"]',el=>el.href.includes('style=dove-white-shaker')));
+  await page.setViewport({width:390,height:844,isMobile:true});
+  assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2),'finder fits on mobile');
+  await clickByText('button','Reset all filters');
+  await page.select('#finder-brand','cnc');
+  await page.waitForFunction(() => document.querySelector('[data-cabinet-result-count]')?.innerText.includes('0 door options'));
+  assert.ok(await page.$eval('main',el=>el.innerText.includes('door catalog is not yet available online')));
+  await clickByText('button','Clear filters');
+  await page.waitForFunction(() => document.querySelectorAll('[data-cabinet-result]').length > 2);
+  console.log('PASS: cabinet door finder and desktop/mobile uniform supplier cards, visible quote actions, distinct full-photo viewer, three-dot details, photo fallback, cabinet redirects, style prefill and mocked quote flow');
 } finally {
   await page.close();
   await browser.close();
