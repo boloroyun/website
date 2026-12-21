@@ -1,7 +1,9 @@
 import {StandaloneCabinetEstimate} from '@/components/SharedCabinetEstimate';
 import {cabinetBrands} from '@/lib/cabinet-brands';
 import Link from 'next/link';
-export default function EstimateCartPage({searchParams}:{searchParams?:{help?:string;brand?:string;style?:string;finish?:string}}){
+export default async function EstimateCartPage({ searchParams: pending_searchParams }:{searchParams?: Promise<{help?:string;brand?:string;style?:string;finish?:string}>}){
+  const searchParams = await pending_searchParams;
+
   const brand=cabinetBrands.find(b=>b.slug===searchParams?.brand);
   const style=brand?.styles.find(s=>s.slug===searchParams?.style);
   const finish=style?.finishes?.includes(searchParams?.finish??'')?searchParams?.finish:style?.finish;

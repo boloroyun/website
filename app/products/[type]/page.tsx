@@ -11,16 +11,18 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 interface ProductTypePageProps {
-  params: {
+  params: Promise<{
     type: 'cabinets' | 'stones' | 'other';
-  };
+  }>;
 }
 
 export async function generateStaticParams() {
   return [{ type: 'cabinets' }, { type: 'stones' }, { type: 'other' }];
 }
 
-export async function generateMetadata({ params }: ProductTypePageProps) {
+export async function generateMetadata({ params: pending_params }: ProductTypePageProps) {
+  const params = await pending_params;
+
   const { type } = params;
 
   const titles = {
@@ -43,9 +45,9 @@ export async function generateMetadata({ params }: ProductTypePageProps) {
   };
 }
 
-export default async function ProductTypePage({
-  params,
-}: ProductTypePageProps) {
+export default async function ProductTypePage({ params: pending_params }: ProductTypePageProps) {
+  const params = await pending_params;
+
   const { type } = params;
   if (type === 'cabinets') redirect('/cabinets/brands');
 

@@ -9,15 +9,15 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 interface SubCategoryPageProps {
-  params: {
+  params: Promise<{
     slug: string;
     subcategory: string;
-  };
+  }>;
 }
 
-export default async function SubCategoryPage({
-  params,
-}: SubCategoryPageProps) {
+export default async function SubCategoryPage({ params: pending_params }: SubCategoryPageProps) {
+  const params = await pending_params;
+
   const { slug, subcategory } = params;
   if (slug.toLowerCase() === 'cabinets') redirect('/cabinets/brands');
   if (slug.toLowerCase() === 'countertops' && countertopMaterial(subcategory)) redirect(countertopMaterialHref(subcategory));

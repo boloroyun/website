@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint app components lib",
     "analyze": "ANALYZE=true npm run build",
     "postinstall": "prisma generate",
     "migrate:deploy": "prisma migrate deploy",
@@ -48,10 +48,10 @@
     "jsdom": "^27.0.0",
     "lucide-react": "^0.445.0",
     "mongodb": "^6.19.0",
-    "next": "^14.2.13",
-    "next-auth": "^4.24.11",
+    "next": "16.5.3",
+    "next-auth": "4.24.15",
     "node-fetch": "^2.7.0",
-    "nodemailer": "^6.10.1",
+    "nodemailer": "^7.0.7",
     "pdfkit": "^0.17.2",
     "prisma": "^6.14.0",
     "react": "^18.3.1",
@@ -69,21 +69,24 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
-    "@next/bundle-analyzer": "^15.5.4",
+    "@next/bundle-analyzer": "16.5.3",
     "@types/bcryptjs": "^3.0.0",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "eslint": "^8",
-    "eslint-config-next": "14.2.13",
+    "eslint": "^9.39.0",
+    "eslint-config-next": "16.5.3",
     "postcss": "^8",
     "puppeteer": "^24.22.0",
     "tailwindcss": "^3.4.1",
     "tsx": "^4.19.1",
-    "typescript": "^5",
+    "typescript": "~5.9.3",
     "vercel": "^46.1.1"
   },
   "prisma": {
     "seed": "tsx scripts/seed-blog.ts"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

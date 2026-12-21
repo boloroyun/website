@@ -29,13 +29,15 @@ const ClickDebugger = dynamicImport(
 );
 
 interface ProductPageProps {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
 // Server-side product page that fetches data based on slug
-const ProductPage = async ({ params }: ProductPageProps) => {
+const ProductPage = async ({ params: pending_params }: ProductPageProps) => {
+  const params = await pending_params;
+
   const { slug } = params;
 
   // Fetch product data

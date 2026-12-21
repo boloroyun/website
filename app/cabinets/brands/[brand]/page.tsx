@@ -4,7 +4,10 @@ import CabinetPhoto from '@/components/CabinetPhoto';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cabinetBrands } from '@/lib/cabinet-brands';
-export default function CabinetBrandPage({ params,searchParams }: { params: { brand: string };searchParams?:{style?:string|string[];finish?:string|string[]} }) {
+export default async function CabinetBrandPage({ params: pending_params, searchParams: pending_searchParams }: { params: Promise<{ brand: string }>;searchParams?: Promise<{style?:string|string[];finish?:string|string[]}> }) {
+  const params = await pending_params;
+  const searchParams = await pending_searchParams;
+
   const brand = cabinetBrands.find(b => b.slug === params.brand);
   if (!brand) notFound();
   const isCentury=brand.slug==='21st-century';

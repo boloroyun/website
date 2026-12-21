@@ -17,12 +17,12 @@ import {
 } from '@/actions/blog.actions';
 
 interface BlogPageProps {
-  searchParams: {
+  searchParams: Promise<{
     page?: string;
     category?: string;
     tag?: string;
     search?: string;
-  };
+  }>;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -57,7 +57,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function BlogPage({ searchParams }: BlogPageProps) {
+export default async function BlogPage({ searchParams: pending_searchParams }: BlogPageProps) {
+  const searchParams = await pending_searchParams;
+
   const page = parseInt(searchParams.page || '1', 10);
 
   console.log('📖 Loading blog page with params:', { page });

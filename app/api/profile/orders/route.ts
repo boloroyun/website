@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Check cookies directly
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const authToken = cookieStore.get('auth-token');
     const authUser = cookieStore.get('auth-user');
 

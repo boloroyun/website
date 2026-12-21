@@ -26,7 +26,38 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Identify pages and route handlers needing Next 16 migration
+      - name: Verify clean target and report legacy references by filename only
         run: |
-          git grep -IlE 'next/headers|\b(params|searchParams)\b|next-auth|next/router' -- '*.tsx' '*.ts' '*.js' '*.jsx' | sed 's/^/MIGRATE /'
-          git ls-files | grep -F '[' | grep -E '\.tsx?$' | sed 's/^/DYNAMIC /'
+          node tests/lux-database.cjs
+          git grep -IlE "mongodb(\\+srv)?://|Error creating test (quote|pricing profile)" -- app lib actions components || true
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install without access to production secrets
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate Prisma client without database connection
+        run: npx prisma generate
+      - name: Verify cabinet menu and quote selection
+        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/21st-century-estimate-cart.test.ts tests/stone-catalog.test.ts tests/jk-catalog.test.ts tests/all-brand-estimates.test.ts tests/mixed-cabinet-cart.test.ts tests/shared-cabinet-workflow.test.ts tests/cabinet-private-photos.test.ts
+      - name: Verify locally hosted cabinet images
+        run: node scripts/verify-cabinet-images.mjs
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Next.js build without production credentials
+        run: npm run build
+      - name: Install isolated headless browser
+        run: npx puppeteer browsers install chrome
+      - name: Browser checks with localhost-only quote mock
+        run: |
+          npm run start -- -p 3100 > /tmp/lux-cabinet-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
+          npx tsx tests/cabinet-browser.mjs
+

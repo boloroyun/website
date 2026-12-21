@@ -7,8 +7,10 @@ export const runtime = 'nodejs';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { orderId: string } }
+  { params: pending }: { params: Promise<{ orderId: string }> }
 ) {
+  const params = await pending;
+
   try {
     const { orderId } = params;
 

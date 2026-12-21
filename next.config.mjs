@@ -11,14 +11,6 @@ const nextConfig = {
   // Disable StrictMode to prevent double API calls during development
   reactStrictMode: false,
 
-  // Ignore TypeScript errors during build for deployment
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-
-  // Note: i18n is not compatible with app directory
-  // Remove experimental settings that might be causing issues
-
   // Improved static asset handling
   poweredByHeader: false, // Remove X-Powered-By header for security
   compress: true, // Enable gzip compression
@@ -26,49 +18,12 @@ const nextConfig = {
   // SEO optimizations
   trailingSlash: false, // Avoid duplicate content issues
 
-  // Configure asset optimization
-  optimizeFonts: true,
-  swcMinify: true,
-
   // Improve performance
   productionBrowserSourceMaps: false, // Disable source maps in production for better performance
 
   // Enable experimental features for better performance
   experimental: {
     optimizePackageImports: ['lucide-react', '@radix-ui/react-icons'],
-    turbo: {
-      rules: {
-        '*.svg': {
-          loaders: ['@svgr/webpack'],
-          as: '*.js',
-        },
-      },
-    },
-  },
-
-  // Webpack optimizations
-  webpack: (config, { dev, isServer }) => {
-    // Optimize bundle size
-    if (!dev && !isServer) {
-      config.optimization.splitChunks = {
-        chunks: 'all',
-        cacheGroups: {
-          vendor: {
-            test: /[\\/]node_modules[\\/]/,
-            name: 'vendors',
-            chunks: 'all',
-          },
-          common: {
-            name: 'common',
-            minChunks: 2,
-            chunks: 'all',
-            enforce: true,
-          },
-        },
-      };
-    }
-
-    return config;
   },
 
   images: {

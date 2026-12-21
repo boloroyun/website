@@ -22,14 +22,14 @@ import {
 } from '@/actions/blog.actions';
 
 interface BlogPostPageProps {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
-export async function generateMetadata({
-  params,
-}: BlogPostPageProps): Promise<Metadata> {
+export async function generateMetadata({ params: pending_params }: BlogPostPageProps): Promise<Metadata> {
+  const params = await pending_params;
+
   const postResult = await getBlogPostBySlug(params.slug);
 
   if (!postResult.success || !postResult.data) {
@@ -90,7 +90,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function BlogPostPage({ params }: BlogPostPageProps) {
+export default async function BlogPostPage({ params: pending_params }: BlogPostPageProps) {
+  const params = await pending_params;
+
   console.log(`📖 Loading blog post: ${params.slug}`);
 
   // Fetch blog post and related data
