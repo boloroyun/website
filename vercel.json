@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "framework": "nextjs",
+  "outputDirectory": ".next",
+  "git": {
+    "deploymentEnabled": {
+      "feature/cabinet-brands": false,
+      "feature/cabinet-catalog-photos": false,
+      "feature/jk-backend-catalog": false,
+      "feature/all-brand-estimates": false,
+      "feature/cabinet-style-finder": false,
+      "feature/unified-cabinet-shopping": false,
+      "feature/lux-fresh-start-20261221": false
+    }
+  }
+}
