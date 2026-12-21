@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import puppeteer from 'puppeteer';
-import {validatePrivateCabinetPhotos} from '../lib/cabinet-private-photos.ts';
+import {createRequire} from 'node:module';
+const {validatePrivateCabinetPhotos} = createRequire(import.meta.url)('../lib/cabinet-private-photos.ts');
 
 const host = 'http://127.0.0.1:3100';
 const assertSingleHeader = async page => {

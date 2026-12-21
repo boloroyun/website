@@ -1,5 +1,8 @@
 import { MetadataRoute } from 'next';
 
+// Catalog queries need the runtime database. Never bake a build-time fallback into the sitemap.
+export const dynamic = 'force-dynamic';
+
 // This function generates the sitemap for your website
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl =
