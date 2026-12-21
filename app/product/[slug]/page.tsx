@@ -13,20 +13,12 @@ import SocialMediaLinks from '@/components/SocialMediaLinks';
 import { getProductBySlug, getRelatedProductsByCategory } from '@/actions';
 import { getProductFeatures } from '@/lib/product-features';
 import { notFound } from 'next/navigation';
-import { default as dynamicImport } from 'next/dynamic';
+import ClickDebugger from '@/components/debug/LazyClickDebugger';
 import { ProductJsonLd, BreadcrumbJsonLd } from '@/components/SEO/JsonLd';
 
 // Force dynamic rendering to prevent build-time server action execution
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
-
-// Import the click debugger component with no SSR
-const ClickDebugger = dynamicImport(
-  () => import('@/components/debug/ClickDebugger'),
-  {
-    ssr: false,
-  }
-);
 
 interface ProductPageProps {
   params: Promise<{
