@@ -1,0 +1,41 @@
+name: Lux Staging isolated database check
+# Prepared only. A later explicitly approved commit enables the exact testing
+# branch push trigger. Do not merge this workflow to main.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lux-staging-one-time
+  cancel-in-progress: false
+jobs:
+  staging-check:
+    if: github.repository == 'boloroyun/website' && github.ref == 'refs/heads/test/lux-staging-mongodb' && github.event_name == 'push' && github.event.created == false
+    runs-on: ubuntu-latest
+    environment: lux-staging-smoke
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated test revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+      - name: Verify test guardrails without credentials
+        run: node --test scripts/lux-staging-smoke.test.mjs
+      - name: Install pinned dependencies without secrets or install scripts
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Show runner IP to authorize temporarily in Atlas
+        shell: bash
+        run: |
+          address="$(curl -4 --fail --silent --show-error --max-time 10 https://api.ipify.org)"
+          node -e 'const ip=process.argv[1];if(require("node:net").isIP(ip)!==4)process.exit(1);console.log("Authorize this single temporary IPv4 address in Lux Staging: "+ip+"/32")' "$address"
+      - name: Test staging-only MongoDB connection and synthetic records
+        env:
+          LUX_STAGING_MONGO_URI: ${{ secrets.LUX_STAGING_MONGO_URI }}
+          LUX_STAGING_EXPECTED_HOST: ${{ vars.LUX_STAGING_EXPECTED_HOST }}
+        run: node scripts/lux-staging-smoke.mjs
