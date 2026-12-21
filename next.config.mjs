@@ -1,3 +1,5 @@
+import checkDatabase from './scripts/lux-database.cjs';
+checkDatabase(process.env);
 import withBundleAnalyzer from '@next/bundle-analyzer';
 
 const bundleAnalyzer = withBundleAnalyzer({
