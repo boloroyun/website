@@ -1,4 +1,4 @@
-import checkDatabase from './scripts/lux-database.cjs';
+import checkDatabase from './scripts/lux-configure.cjs';
 checkDatabase(process.env);
 import withBundleAnalyzer from '@next/bundle-analyzer';
 

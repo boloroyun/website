@@ -34,3 +34,20 @@ class Used extends Empty {
   await assert.rejects(verify(prod,Used),/Existing collections/);
   console.log('PASS first launch rejects occupied database');
 })().catch(e=>{ console.error(e);process.exitCode=1; });
+
+const configure = require('../scripts/lux-configure.cjs');
+const isolated = {...prod, DATABASE_URL:'legacy', MONGODB_URI:'legacy', LUX_FRESH_DB_PASSWORD:'test/@:#%?'};
+configure(isolated);
+assert.equal(isolated.DATABASE_URL,isolated.MONGODB_URI);
+const uri=new URL(isolated.DATABASE_URL);
+assert.equal(uri.hostname,host);
+assert.equal(uri.pathname,'/lux_fresh_v1');
+assert.equal(decodeURIComponent(uri.password),'test/@:#%?');
+assert.equal(uri.searchParams.get('authSource'),'admin');
+assert.throws(()=>configure({...prod}));
+assert.throws(()=>configure({...isolated,LUX_FRESH_DB_HOST:stage}));
+assert.throws(()=>configure({...isolated,LUX_FRESH_DB_HOST:'invalid@'+host}));
+assert.throws(()=>configure({...isolated,CABINET_ESTIMATE_DB_NAME:'legacy'}));
+assert.throws(()=>configure({...preview,LUX_FRESH_DB_PASSWORD:'fixture'}));
+configure({...preview});
+console.log('PASS production-only connection and password encoding');
