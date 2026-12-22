@@ -119,6 +119,9 @@ const clickByText = async (selector, label) => {
 
 try {
   await page.setViewport({width: 1365, height: 900});
+  await goto('/');
+  await page.waitForSelector('[data-catalog-hero] a[href="/cabinets/estimate-cart"]',{visible:true});
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-catalog-hero] img')].filter(img=>img.naturalWidth>0).length===3);
   await goto('/cabinets/brands/21st-century');
   await page.waitForSelector('[data-add-century-sku="B09"]:not(:disabled)');
   await page.waitForFunction(() => Object.keys(document.querySelector('[data-add-century-sku="B09"]')||{}).some(key=>key.startsWith('__reactProps')));
