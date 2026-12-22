@@ -121,7 +121,13 @@ jobs:
               const saved = await records.findOne({_id:first.quoteId});
               assert.equal(saved.notification,'failed');
               assert.equal(saved.privatePhotoCount,1);
-              assert.equal(saved.privatePhotos[0].jpegBase64,draft.privatePhotos[0].jpegBase64);
+              // The server removes JPEG metadata before storing the image.
+              const photo = Buffer.from(saved.privatePhotos[0].jpegBase64,'base64');
+              assert.equal(photo.length,saved.privatePhotos[0].bytes);
+              assert.equal(photo.readUInt16BE(0),0xffd8);
+              assert.equal(photo.readUInt16BE(photo.length-2),0xffd9);
+              assert.ok(!photo.includes(Buffer.from('JFIF')));
+              assert.ok(photo.length < Buffer.from(draft.privatePhotos[0].jpegBase64,'base64').length);
               assert.deepEqual(saved.items.map(x=>x.quantity),[1,2]);
               console.log('PASS real estimate API: mixed cart, private photo, mail outage, duplicate retry and conflict');
             } finally {await client.close();}
