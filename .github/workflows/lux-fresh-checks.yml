@@ -61,3 +61,79 @@ jobs:
           curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
           npx tsx tests/cabinet-browser.mjs
 
+
+      - name: Submit a synthetic cart to the built API and disposable MongoDB without external networking
+        run: |
+          container=$(docker create mongo:8.0)
+          docker cp "$container:/usr/bin/mongod" "$RUNNER_TEMP/mongod"
+          docker rm "$container"
+          cat > "$RUNNER_TEMP/estimate-check.sh" <<'CHECK'
+          set -eu
+          dir=$(mktemp -d)
+          "$1" --dbpath "$dir" --bind_ip 127.0.0.1 --logpath "$dir/log" --fork
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3111 &
+          pid=$!
+          trap 'kill "$pid" || true; "$1" --dbpath "$dir" --shutdown >/dev/null' EXIT
+          for i in $(seq 1 40); do
+            if curl -s -o /dev/null http://127.0.0.1:3111/api/cabinets/estimate; then break; fi
+            sleep 1
+          done
+          timeout 60 node <<'NODE'
+          const assert = require('node:assert/strict');
+          const {MongoClient} = require('mongodb');
+          const {randomUUID} = require('node:crypto');
+          const origin = 'http://127.0.0.1:3111';
+          const draft = {
+            formVersion:2, requestId:randomUUID(), mode:'cart',
+            name:'Synthetic Customer', email:'customer@example.test',
+            phone:'2025550101', service:'Cabinets only',
+            items:[
+              {kind:'catalog',brandSlug:'21st-century',styleSlug:'vista',sku:'B09',quantity:1},
+              {kind:'manual',brandSlug:'cnc',styleSlug:'help-me-choose',category:'Wall cabinet',width:30,height:42,quantity:2}
+            ],
+            privatePhotos:[require('./tests/synthetic-private-photo.json')]
+          };
+          async function post(data, status=200) {
+            const res = await fetch(origin+'/api/cabinets/estimate',{
+              method:'POST', headers:{origin,'Content-Type':'application/json'},
+              body:JSON.stringify(data), redirect:'error'
+            });
+            const result = await res.json();
+            assert.equal(res.status,status,result.message);
+            assert.ok(!JSON.stringify(result).includes('jpegBase64'));
+            return result;
+          }
+          (async()=>{
+            const client = new MongoClient('mongodb://127.0.0.1:27017/lux_cabinet_ci');
+            try {
+              await client.connect();
+              const records = client.db().collection('LuxCabinetEstimateRequest');
+              assert.equal(await records.countDocuments(),0);
+              const first = await post(draft);
+              assert.equal(first.saved,true);
+              assert.equal(first.notification,'failed');
+              assert.equal(first.confirmation,'failed');
+              const retry = await post(draft);
+              assert.equal(retry.alreadySaved,true);
+              assert.equal(retry.quoteId,first.quoteId);
+              await post({...draft,notes:'Changed details'},409);
+              assert.equal(await records.countDocuments(),1);
+              const saved = await records.findOne({_id:first.quoteId});
+              assert.equal(saved.notification,'failed');
+              assert.equal(saved.privatePhotoCount,1);
+              assert.equal(saved.privatePhotos[0].jpegBase64,draft.privatePhotos[0].jpegBase64);
+              assert.deepEqual(saved.items.map(x=>x.quantity),[1,2]);
+              console.log('PASS real estimate API: mixed cart, private photo, mail outage, duplicate retry and conflict');
+            } finally {await client.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+          CHECK
+          sudo unshare --net -- bash -c '
+            set -eu
+            ip link set lo up
+            exec runuser -u "$SUDO_USER" -- env -i PATH="$1" HOME="$2" CI=true NEXT_TELEMETRY_DISABLED=1 \
+              DATABASE_URL="mongodb://127.0.0.1:27017/lux_cabinet_ci" CABINET_ESTIMATE_DB_NAME=lux_cabinet_ci \
+              CABINET_ESTIMATES_ENABLED=true CABINET_PRIVATE_PHOTOS_ENABLED=true \
+              LUX_ADMIN_ESTIMATE_ORIGIN=https://admin.example.test \
+              bash "$3/estimate-check.sh" "$3/mongod"
+          ' _ "$PATH" "$HOME" "$RUNNER_TEMP"
