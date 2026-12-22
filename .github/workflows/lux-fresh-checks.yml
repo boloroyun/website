@@ -71,18 +71,18 @@ jobs:
           set -eu
           dir=$(mktemp -d)
           "$1" --dbpath "$dir" --bind_ip 127.0.0.1 --logpath "$dir/log" --fork
-          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3111 &
+          node node_modules/next/dist/bin/next start -H localhost -p 3111 &
           pid=$!
           trap 'kill "$pid" || true; "$1" --dbpath "$dir" --shutdown >/dev/null' EXIT
           for i in $(seq 1 40); do
-            if curl -s -o /dev/null http://127.0.0.1:3111/api/cabinets/estimate; then break; fi
+            if curl -s -o /dev/null http://localhost:3111/api/cabinets/estimate; then break; fi
             sleep 1
           done
           timeout 60 node <<'NODE'
           const assert = require('node:assert/strict');
           const {MongoClient} = require('mongodb');
           const {randomUUID} = require('node:crypto');
-          const origin = 'http://127.0.0.1:3111';
+          const origin = 'http://localhost:3111';
           const draft = {
             formVersion:2, requestId:randomUUID(), mode:'cart',
             name:'Synthetic Customer', email:'customer@example.test',
@@ -137,7 +137,7 @@ jobs:
           sudo unshare --net -- bash -c '
             set -eu
             ip link set lo up
-            exec runuser -u "$SUDO_USER" -- env -i PATH="$1" HOME="$2" CI=true NEXT_TELEMETRY_DISABLED=1 \
+            exec runuser -u "$SUDO_USER" -- env -i PATH="$1" HOME="$2" NODE_OPTIONS=--dns-result-order=ipv4first CI=true NEXT_TELEMETRY_DISABLED=1 \
               DATABASE_URL="mongodb://127.0.0.1:27017/lux_cabinet_ci" CABINET_ESTIMATE_DB_NAME=lux_cabinet_ci \
               CABINET_ESTIMATES_ENABLED=true CABINET_PRIVATE_PHOTOS_ENABLED=true \
               LUX_ADMIN_ESTIMATE_ORIGIN=https://admin.example.test \
