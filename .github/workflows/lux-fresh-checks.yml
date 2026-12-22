@@ -130,7 +130,49 @@ jobs:
               assert.ok(photo.length < Buffer.from(draft.privatePhotos[0].jpegBase64,'base64').length);
               assert.deepEqual(saved.items.map(x=>x.quantity),[1,2]);
               console.log('PASS real estimate API: mixed cart, private photo, mail outage, duplicate retry and conflict');
-            } finally {await client.close();}
+                // Start a loopback-only SMTP sink after exercising the outage path.
+              const messages = [];
+              const sink = require('node:net').createServer(socket => {
+                let data = false, recipient = '', body = '';
+                const reply = line => socket.write(line+'\r\n');
+                reply('220 localhost');
+                require('node:readline').createInterface({input:socket,crlfDelay:Infinity}).on('line', line => {
+                  if (data && line !== '.') { body += line+'\n'; return; }
+                  if (data) {
+                    messages.push({recipient,body});
+                    data = false;
+                    reply('250 queued');
+                  } else if (/^EHLO /.test(line)) reply('250-localhost\r\n250 AUTH PLAIN');
+                  else if (/^AUTH PLAIN /.test(line)) reply('235 authenticated');
+                  else if (/^MAIL FROM:/.test(line)) { body = ''; reply('250 OK'); }
+                  else if (/^RCPT TO:/.test(line)) { recipient = line; reply('250 OK'); }
+                  else if (line === 'DATA') { data = true; reply('354 send data'); }
+                  else if (line === 'QUIT') socket.end('221 bye\r\n');
+                  else reply('500 unsupported');
+                });
+              });
+              await new Promise((resolve,reject)=>sink.once('error',reject).listen(2525,'127.0.0.1',resolve));
+              try {
+                const fresh = {...draft,requestId:randomUUID()};
+                const ok = await post(fresh);
+                assert.equal(ok.notification,'accepted');
+                assert.equal(ok.confirmation,'accepted');
+                assert.equal((await post(fresh)).alreadySaved,true);
+                assert.equal(messages.length,2);
+                const [owner,customer] = messages;
+                assert.match(owner.recipient,/<info@luxcabistones\.com>/i);
+                assert.match(customer.recipient,/<customer@example\.test>/i);
+                const decoded = msg => msg.body.replace(/=\n/g,'').replace(/=([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+                assert.ok(decoded(owner).includes('https://admin.example.test/dashboard/cabinet-estimates/'+ok.quoteId));
+                assert.ok(decoded(customer).includes(ok.quoteId));
+                assert.doesNotMatch(decoded(customer),/admin\.example\.test|dashboard\/cabinet-estimates/);
+                for (const msg of messages) assert.doesNotMatch(msg.body,/image\/jpeg|jpegBase64|Content-Disposition: attachment/i);
+                const row = await records.findOne({_id:ok.quoteId});
+                assert.equal(row.notification,'accepted');
+                assert.equal(row.confirmation,'accepted');
+                console.log('PASS isolated SMTP: two recipients, owner-only link, private photo excluded, retry sends no duplicates');
+              } finally { sink.close(); }
+              } finally {await client.close();}
           })().catch(e=>{console.error(e);process.exitCode=1;});
           NODE
           CHECK
@@ -140,6 +182,7 @@ jobs:
             exec runuser -u "$SUDO_USER" -- env -i PATH="$1" HOME="$2" NODE_OPTIONS=--dns-result-order=ipv4first CI=true NEXT_TELEMETRY_DISABLED=1 \
               DATABASE_URL="mongodb://127.0.0.1:27017/lux_cabinet_ci" CABINET_ESTIMATE_DB_NAME=lux_cabinet_ci \
               CABINET_ESTIMATES_ENABLED=true CABINET_PRIVATE_PHOTOS_ENABLED=true \
+              SMTP_HOST=127.0.0.1 SMTP_PORT=2525 SMTP_USER=fixture SMTP_PASS=fixture SMTP_FROM=fixture@example.test \
               LUX_ADMIN_ESTIMATE_ORIGIN=https://admin.example.test \
               bash "$3/estimate-check.sh" "$3/mongod"
           ' _ "$PATH" "$HOME" "$RUNNER_TEMP"
