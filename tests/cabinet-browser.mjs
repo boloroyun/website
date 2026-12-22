@@ -473,13 +473,16 @@ try {
   await page.click('[data-save-vanity]');
   await page.waitForFunction(()=>document.querySelectorAll('[data-mixed-cart-line]').length===6);
   await page.click('[data-add-stone]');
-  await page.type('[data-stone-search]','quartz');
+  await page.waitForSelector('[data-stone-search]',{visible:true});
+  await page.type('[data-stone-search]','African Rainbow');
+  await page.waitForFunction(()=>document.querySelector('[data-pick-stone]')?.textContent.includes('African Rainbow'));
   await page.waitForSelector('[data-pick-stone]');
   await page.click('[data-pick-stone]');
   await page.waitForSelector('[data-cart-brand="countertops"]');
   await page.reload({waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelectorAll('[data-mixed-cart-line]').length===7);
   assert.match(await page.$eval('#estimate-cart',el=>el.innerText),/Vanity cabinet/);
+  assert.match(await page.$eval('[data-cart-brand="countertops"]',el=>el.innerText),/African Rainbow/);
   assert.ok(await page.evaluate(()=>document.querySelector('main').scrollWidth<=window.innerWidth+2));
   const form='#cabinet-estimate-contact';
   await page.type(form+' input[autocomplete="name"]','CI Mixed Customer');

@@ -1,5 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
+import dynamic from 'next/dynamic';
 import ProjectExtras from './ProjectExtras';
 import Link from 'next/link';
 import PrivateCabinetPhotos,{type PreparedCabinetPhoto} from './PrivateCabinetPhotos';
@@ -9,6 +10,7 @@ import {manualDimensions} from '@/lib/manual-cabinet-estimate';
 import {cabinetBrands} from '@/lib/cabinet-brands';
 import {useCabinetBasket,type CabinetBasket} from './useCabinetBasket';
 
+const CartStonePhoto=dynamic(()=>import('./CartStonePicker').then(m=>m.CartStonePhoto));
 const field='mt-2 w-full border border-gray-300 rounded-lg px-3 py-3 bg-white focus:ring-2 focus:ring-blue-600';
 const primary='rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50';
 
@@ -56,7 +58,7 @@ export default function SharedCabinetEstimate({basket,preference,initialMode='ca
       {!hydrated?<p role="status">Loading your saved cart…</p>:!draft.items.length?<p className="rounded-xl bg-gray-50 p-5 text-gray-600">Your cart is empty. Choose a door style and cabinet sizes, or request help below.</p>:
       <div className="space-y-3">
         {draft.items.map(line=>{const d=basketDescription(line),key=basketLineKey(line);return <article key={key} data-mixed-cart-line data-manual-cart-line={line.kind==='manual'?'true':undefined} data-cart-brand={line.brandSlug} data-cart-style={line.styleSlug} className="flex flex-wrap sm:flex-nowrap items-center gap-3 border rounded-xl p-3">
-          {d.image?<img src={d.image} width={88} height={88} alt={d.styleName+' cabinet door sample'} data-cart-style-photo className="w-[72px] h-[72px] sm:w-[88px] sm:h-[88px] object-contain rounded-lg bg-gray-50 flex-none"/>:<div className="w-[72px] h-[72px] rounded-lg bg-gray-100 flex-none flex items-center justify-center text-xs text-gray-600 text-center">{line.brandSlug==='countertops'?'Countertop':'Door sample'}</div>}
+          {line.kind==='manual'&&line.category==='Countertop'?<CartStonePhoto stoneKey={line.stoneKey}/>:d.image?<img src={d.image} width={88} height={88} alt={d.styleName+' cabinet door sample'} data-cart-style-photo className="w-[72px] h-[72px] sm:w-[88px] sm:h-[88px] object-contain rounded-lg bg-gray-50 flex-none"/>:<div className="w-[72px] h-[72px] rounded-lg bg-gray-100 flex-none flex items-center justify-center text-xs text-gray-600 text-center">Door sample</div>}
           <div className="flex-1 min-w-0"><p className="text-xs text-gray-600">{d.brandName}</p><p className="font-semibold break-words" data-cart-style-name>{d.styleName}{line.finish?' · '+line.finish:''}</p><p className="text-sm break-words">{d.manufacturerSku&&<strong>{d.manufacturerSku} — </strong>}{d.label}</p><p className="text-xs text-gray-600">{line.kind==='manual'?manualDimensions(line):d.dimensions}</p>{line.kind==='manual'&&<p className="text-xs text-amber-800">Measurements or code to be confirmed</p>}</div>
           <label className="text-xs flex-none">Qty<input aria-label={'Quantity for '+(d.manufacturerSku??d.label)+' '+d.styleName} type="number" min={1} max={99} step={1} disabled={submitting} value={line.quantity} onChange={e=>basket.quantity(key,Number(e.target.value))} className="block w-16 border rounded-lg p-2 text-base"/></label>
           <button type="button" disabled={submitting} onClick={()=>basket.remove(key)} className="text-red-700 underline text-sm">Remove</button>
@@ -64,7 +66,7 @@ export default function SharedCabinetEstimate({basket,preference,initialMode='ca
         <ProjectExtras basket={basket} disabled={submitting} added={()=>{setMode('cart');setResult(null);setError('');}}/>
         <div className="flex flex-wrap items-center gap-2"><button type="button" disabled={submitting} onClick={()=>{setMode('cart');setResult(null);document.getElementById('cabinet-estimate-contact')?.scrollIntoView({behavior:'smooth'});}} className={primary}>Request My Estimate</button><button type="button" disabled={submitting} className="px-4 py-3 text-blue-800 border rounded-lg" onClick={download}>Download item list</button></div>
       </div>}
-      <p className="text-xs text-gray-500 mt-3">{storageAvailable?'Your cabinet selections are saved in this browser. Prices are provided privately by LUX.':'Browser storage is unavailable. Download your list before leaving.'}</p>
+      <p className="text-xs text-gray-500 mt-3">{storageAvailable?'Your selections are saved in this browser. Prices are provided privately by LUX.':'Browser storage is unavailable. Download your list before leaving.'}</p>
       {migrationWarning&&<p role="alert" className="text-sm text-amber-900 mt-2">Some older saved items could not be restored. The previous records are retained. Contact LUX if you need help.</p>}
     </section>
     <section id="cabinet-estimate-contact" className="scroll-mt-24 rounded-2xl border bg-white p-4 sm:p-6 shadow-sm">

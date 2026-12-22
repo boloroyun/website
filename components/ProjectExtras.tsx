@@ -1,16 +1,15 @@
 'use client';
-import {useState,useMemo} from 'react';
+import dynamic from 'next/dynamic';
+import {useState} from 'react';
 import type {CabinetBasket} from './useCabinetBasket';
 import {basketDescription} from '@/lib/cabinet-estimate-basket';
-import {filterStoneCatalog,stoneCatalogKey,stonePhotoSources} from '@/lib/stone-catalog';
+const CartStonePicker=dynamic(()=>import('./CartStonePicker'),{loading:()=><p role="status">Loading countertop colors…</p>});
 
 const field='block w-full rounded-lg border border-gray-300 bg-white p-3 text-base mt-1';
 const action='rounded-lg border border-blue-700 bg-white text-blue-800 px-4 py-3 font-semibold hover:bg-blue-50 aria-pressed:bg-blue-700 aria-pressed:text-white';
 export default function ProjectExtras({basket,disabled,added}:{basket:CabinetBasket;disabled:boolean;added:()=>void}){
   const [panel,open]=useState<'stone'|'vanity'|null>(null);
-  const [query,search]=useState(''),[limit,show]=useState(6);
   const [notice,say]=useState(''),[error,fail]=useState('');
-  const results=useMemo(()=>panel==='stone'?filterStoneCatalog(query,'',''):[],[panel,query]);
   const styles=Array.from(new Map(basket.draft.items.filter(x=>x.brandSlug!=='countertops').map(x=>
     [JSON.stringify([x.brandSlug,x.styleSlug,x.finish]),x] as const)).values());
   function toggle(next:'stone'|'vanity'){
@@ -26,24 +25,7 @@ export default function ProjectExtras({basket,disabled,added}:{basket:CabinetBas
       <button type="button" className={action} data-add-stone aria-pressed={panel==='stone'} onClick={()=>toggle('stone')}>Add countertops</button>
       {styles.length>0&&<button type="button" className={action} data-add-vanity aria-pressed={panel==='vanity'} onClick={()=>toggle('vanity')}>Add vanities</button>}
     </div>
-    {panel==='stone'&&<>
-      <label className="block text-sm font-medium">Find a countertop
-        <input type="search" data-stone-search className={field} value={query} placeholder="Color, material or supplier" onChange={e=>{search(e.target.value);show(6);}}/>
-      </label>
-      <p className="text-sm text-gray-600">Select a color for your estimate. Add measurements in the project notes if available. We’ll confirm slab availability and dimensions.</p>
-      <div className="grid sm:grid-cols-2 gap-2">
-        {results.slice(0,limit).map((stone,i)=>{
-          const key=stoneCatalogKey(stone),src=stonePhotoSources(stone)[0];
-          return <button key={key+i} type="button" data-pick-stone className="flex gap-3 items-center text-left bg-white rounded-lg border p-2 hover:border-blue-700 min-w-0"
-            onClick={()=>add({kind:'manual',category:'Countertop',brandSlug:'countertops',styleSlug:'slab',stoneKey:key,quantity:1},stone.name)}>
-            {src&&<img className="w-16 h-16 object-cover rounded-md shrink-0" loading="lazy" alt="" src={src} onError={e=>{e.currentTarget.hidden=true;}}/>}
-            <span className="min-w-0 break-words text-sm"><strong>{stone.name}</strong><span className="block text-gray-600">{stone.material} · {stone.supplier} · {stone.brand}</span><span className="text-blue-700 font-semibold">+ Add to cart</span></span>
-          </button>;
-        })}
-      </div>
-      {!results.length&&<p>No matches. Try a different color or supplier.</p>}
-      {results.length>limit&&<button type="button" className={action} onClick={()=>show(limit+12)}>Show more colors</button>}
-    </>}
+    {panel==='stone'&&<CartStonePicker add={add}/>}
     {panel==='vanity'&&styles.length>0&&<form className="space-y-3" onSubmit={e=>{
       e.preventDefault();
       const data=new FormData(e.currentTarget);
