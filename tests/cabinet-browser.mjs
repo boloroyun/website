@@ -123,12 +123,12 @@ try {
   await assertSingleHeader(page);
   await page.waitForSelector('[data-lux-hero] img',{visible:true});
   await page.waitForFunction(()=>document.querySelector('[data-lux-hero] img')?.naturalWidth>0);
-  assert.equal(await page.$eval('main h1',els=>els.length),1,'one homepage headline');
-  assert.equal(await page.$eval('[data-lux-simple-footer]',els=>els.length),1,'one compact footer');
-  assert.equal(await page.$eval('[data-site-category-nav] [data-site-category]',els=>els.length),2,'only cabinet and countertop submenu categories');
-  assert.equal(await page.$eval('main section[aria-labelledby]',els=>els.length),3,'only three named content sections after the hero');
-  assert.equal(await page.$eval('main [data-stone-card]',els=>els.length),0,'no repeated product grid on homepage');
-  assert.equal(await page.$eval('[data-estimate-cart-nav]',els=>els.length),1,'one guest estimate cart in navigation');
+  assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"main h1"),1,'one homepage headline');
+  assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"[data-lux-simple-footer]"),1,'one compact footer');
+  assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"[data-site-category-nav] [data-site-category]"),2,'only cabinet and countertop submenu categories');
+  assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"main section[aria-labelledby]"),3,'only three named content sections after the hero');
+  assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"main [data-stone-card]"),0,'no repeated product grid on homepage');
+  assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"[data-estimate-cart-nav]"),1,'one guest estimate cart in navigation');
   assert.equal(await page.$eval('[data-estimate-cart-count]',el=>el.textContent),'0');
   for(const [legacy,canonical] of [['/shop','/cabinets/styles'],['/products','/cabinets/styles'],['/cart','/cabinets/estimate-cart']]){
     await goto(legacy);
