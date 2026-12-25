@@ -77,7 +77,7 @@ export default function HomePage(){
 
       <section aria-labelledby="visit-heading" className="bg-[#f4f3ef] py-14 md:py-20">
         <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 md:grid-cols-2 md:px-8">
-          <div className="relative min-h-72 overflow-hidden rounded-lg bg-slate-200 md:min-h-96">
+          <div data-lux-showroom className="relative min-h-72 overflow-hidden rounded-lg bg-slate-200 md:min-h-96">
             <Image src="/images/i3.jpeg" alt="Kitchen and renovation inspiration" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover"/>
           </div>
           <div>

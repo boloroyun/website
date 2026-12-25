@@ -138,6 +138,9 @@ try {
   assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"main [data-stone-card]"),0,'no repeated product grid on homepage');
   assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"[data-estimate-cart-nav]"),1,'one guest estimate cart in navigation');
   assert.equal(await page.$eval('[data-estimate-cart-count]',el=>el.textContent),'0');
+  await page.$eval('[data-lux-showroom] img', img=>img.scrollIntoView({block:'center'}));
+  await page.waitForFunction(()=>document.querySelector('[data-lux-showroom] img')?.naturalWidth>0);
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await snapshot('01-home-desktop',true);
   for(const [legacy,canonical] of [['/shop','/cabinets/styles'],['/products','/cabinets/styles'],['/cart','/cabinets/estimate-cart']]){
     await goto(legacy);
@@ -242,6 +245,9 @@ try {
   await goto('/cabinets/brands');
   await assertSingleHeader(page);
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
+  assert.equal(await page.$eval('[data-ready-brand-gallery] a, [data-additional-brands] a',nodes=>nodes.length),13);
+  assert.equal(await page.$eval('[data-ready-brand-gallery] [role="img"]',nodes=>nodes.length),0,'verified photo gallery contains no large blank placeholders');
+  assert.equal(await page.$eval('[data-ready-brand-gallery] img',nodes=>nodes.filter(img=>getComputedStyle(img).objectFit==='contain').length),await page.$eval('[data-ready-brand-gallery] img',nodes=>nodes.length),'brand door images display uncropped');
   await snapshot('02-brands-desktop',true);
   const cards = await page.$$eval('a[href^="/cabinets/brands/"]', nodes => nodes.length);
   assert.equal(cards, 13, '13 catalog-supported manufacturers visible');
