@@ -75,20 +75,13 @@ export default function HomePage(){
         <Link href="/cabinets/estimate-cart" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-md bg-blue-800 px-6 py-3 font-semibold text-white hover:bg-blue-900">Open Estimate Cart</Link>
       </section>
 
-      <section aria-labelledby="visit-heading" className="bg-[#f4f3ef] py-14 md:py-20">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 md:grid-cols-2 md:px-8">
-          <div data-lux-showroom className="relative min-h-72 overflow-hidden rounded-lg bg-slate-200 md:min-h-96">
-            <Image src="/images/i3.jpeg" alt="Kitchen and renovation inspiration" fill sizes="(max-width: 768px) 100vw, 50vw" className="object-cover"/>
-          </div>
+      <section aria-labelledby="visit-heading" className="bg-[#f4f3ef] py-10 md:py-14">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-6 px-5 md:px-8">
           <div>
-            <h2 id="visit-heading" className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">See materials in person</h2>
-            <p className="mt-4 leading-7 text-slate-600">Visit our Chantilly showroom to discuss door finishes, countertops and project requirements with the LUX team.</p>
-            <p className="mt-5 font-medium text-slate-800">4005 Westfax Dr, Unit M, Chantilly, VA 20151</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-md bg-slate-900 px-6 py-3 font-semibold text-white">Contact LUX</Link>
-              <a href="tel:+15713350118" className="inline-flex min-h-12 items-center justify-center rounded-md border border-slate-800 px-6 py-3 font-semibold">Call (571) 335-0118</a>
-            </div>
+            <h2 id="visit-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">Visit our Chantilly showroom</h2>
+            <p className="mt-2 leading-7 text-slate-600">Explore cabinet door finishes and countertop samples with the LUX team.</p>
           </div>
+          <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-md bg-slate-900 px-6 py-3 font-semibold text-white">Visit & Contact</Link>
         </div>
       </section>
 

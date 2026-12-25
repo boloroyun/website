@@ -59,14 +59,17 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
-          LUX_REVIEW_DIR="$RUNNER_TEMP/lux-visual-review" npx tsx tests/cabinet-browser.mjs
+          mkdir -p "$RUNNER_TEMP/lux-visual-review"
+          set -o pipefail
+          LUX_REVIEW_DIR="$RUNNER_TEMP/lux-visual-review" npx tsx tests/cabinet-browser.mjs 2>&1 | tee "$RUNNER_TEMP/lux-visual-review/browser-test.log"
           printf '%s\n' 'Actual isolated website build, not a live deployment. The cart screenshot contains a synthetic local example; no real customer details. External requests were blocked and catalog endpoints simulated.' > "$RUNNER_TEMP/lux-visual-review/README.txt"
       - name: Upload visual storefront review (public-safe screenshots only)
+        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lux-visual-review
           path: ${{ runner.temp }}/lux-visual-review/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
 
 

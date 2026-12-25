@@ -138,9 +138,6 @@ try {
   assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"main [data-stone-card]"),0,'no repeated product grid on homepage');
   assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"[data-estimate-cart-nav]"),1,'one guest estimate cart in navigation');
   assert.equal(await page.$eval('[data-estimate-cart-count]',el=>el.textContent),'0');
-  await page.$eval('[data-lux-showroom] img', img=>img.scrollIntoView({block:'center'}));
-  await page.waitForFunction(()=>document.querySelector('[data-lux-showroom] img')?.naturalWidth>0);
-  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
   await snapshot('01-home-desktop',true);
   for(const [legacy,canonical] of [['/shop','/cabinets/styles'],['/products','/cabinets/styles'],['/cart','/cabinets/estimate-cart']]){
     await goto(legacy);
