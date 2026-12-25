@@ -1,4 +1,7 @@
 import { PrismaClient } from '@prisma/client';
+import { configureLuxDatabase } from './lux-runtime-database';
+
+configureLuxDatabase();
 
 let prisma: PrismaClient | undefined;
 

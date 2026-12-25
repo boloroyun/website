@@ -9,9 +9,8 @@ async function beforeBuild(env){
   }
   if(!env.RESEND_API_KEY && !(env.SMTP_HOST && env.SMTP_PORT && env.SMTP_USER && env.SMTP_PASS && env.SMTP_FROM)) throw Error('Mail configuration incomplete');
   if(env.LUX_INITIAL_LAUNCH === 'complete') return;
-  const verify = require('./lux-empty-check.cjs');
-  await verify(env,require('mongodb').MongoClient);
-  console.log('LUX production database connection verified and empty');
+  if(env.LUX_INITIAL_LAUNCH !== 'prepared') throw Error('Initial release requires owner-approved prepared data');
+  await require('./lux-ready-check.cjs')(env,require('mongodb').MongoClient);
 }
 beforeBuild(process.env).catch(error=>{
   const kind = error.code === 18 || error.code === 8000 ? 'authentication' :

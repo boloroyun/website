@@ -14,7 +14,7 @@ function checkDatabase(env) {
   const name = production ? 'lux_fresh_v1' : 'lux_staging';
   const staging = 'cluster0.07bgi0g.mongodb.net';
   const host = production ? env.LUX_FRESH_DB_HOST : staging;
-  if (!host || (production && host === staging) || !/^[a-z0-9-]+\.[a-z0-9-]+\.mongodb\.net$/.test(host) ||
+  if (!host || (production && host !== 'cluster0.oq0eluj.mongodb.net') || !/^[a-z0-9-]+\.[a-z0-9-]+\.mongodb\.net$/.test(host) ||
       url.protocol !== 'mongodb+srv:' || url.hostname !== host || url.port || !url.username || !url.password ||
       url.pathname !== '/' + name || env.CABINET_ESTIMATE_DB_NAME !== name) fail();
   for (const k of url.searchParams.keys()) {

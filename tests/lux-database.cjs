@@ -1,7 +1,7 @@
 const check = require('../scripts/lux-database.cjs');
 const assert = require('node:assert/strict');
 const stage = 'cluster0.07bgi0g.mongodb.net';
-const host = 'example.dummy.mongodb.net';
+const host = 'cluster0.oq0eluj.mongodb.net';
 const make = (mode,h,n) => ({VERCEL:'1', VERCEL_ENV:mode, LUX_FRESH_DB_HOST:host,
   DATABASE_URL:'mongodb+srv://fixture:dummy@'+h+'/'+n+'?retryWrites=true&w=majority', CABINET_ESTIMATE_DB_NAME:n});
 const prod = make('production',host,'lux_fresh_v1');
@@ -51,3 +51,20 @@ assert.throws(()=>configure({...isolated,CABINET_ESTIMATE_DB_NAME:'legacy'}));
 assert.throws(()=>configure({...preview,LUX_FRESH_DB_PASSWORD:'fixture'}));
 configure({...preview});
 console.log('PASS production-only connection and password encoding');
+
+// Readiness accepts only the reviewed catalog counts and administrator-only initial records.
+const ready = require('../scripts/lux-ready-check.cjs');
+const fixture={AdminUser:[{active:true},{active:false}],User:[],LuxCabinetCatalog:[{_id:'jk',itemCount:451},{_id:'vita',itemCount:209},{_id:'adornus',itemCount:1125},{_id:'cnc',itemCount:1388},{_id:'fabuwood',itemCount:1461}],LuxCabinetPrivatePrice:[{}]};
+const fakeClient=records=>class{
+  async connect(){}
+  db(){return {databaseName:'lux_fresh_v1',listCollections:()=>({toArray:async()=>Object.keys(records).map(name=>({name}))}),collection:name=>({countDocuments:async(filter)=> (records[name]||[]).filter(x=>Object.entries(filter).every(([k,v])=>x[k]===v)).length,aggregate:()=>({toArray:async()=>records[name]||[]})})};}
+  async close(){}
+};
+(async()=>{
+  const approved={...prod,LUX_EXPECT_LEGACY_ROLE_ADMINS:'0'};
+  await ready(approved,fakeClient(fixture));
+  for(const fixtureBad of [{...fixture,AdminUser:[]},{...fixture,Product:[{}]},{...fixture,User:[{role:'user'}]},{...fixture,LuxCabinetCatalog:fixture.LuxCabinetCatalog.slice(1)},{...fixture,LuxCabinetPrivatePrice:[]}])await assert.rejects(ready(approved,fakeClient(fixtureBad)));
+  await assert.rejects(ready({...approved,LUX_EXPECT_LEGACY_ROLE_ADMINS:'1'},fakeClient(fixture)));
+  await assert.rejects(ready(preview,fakeClient(fixture)));
+  console.log('PASS prepared release verifies accounts, catalog counts and empty customer data');
+})().catch(e=>{console.error(e);process.exitCode=1;});
