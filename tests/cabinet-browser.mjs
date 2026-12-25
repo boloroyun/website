@@ -473,7 +473,10 @@ try {
   assert.match(await page.$eval('[data-cart-style="metropolitan-series-shaker"]',el=>el.innerText),/12 D/);
   await goto('/cabinets/brands/cnc#cabinet-sizes');
   await page.waitForSelector('[data-add-measured-cabinet]:not(:disabled)');
-  assert.match(await page.$eval('[data-manual-estimate="cnc"] button[aria-pressed="true"]',el=>el.textContent),/Help me choose/);
+  // CNC now has actual catalog door styles. An unselected customer can choose help explicitly.
+  await clickByText('[data-manual-estimate="cnc"] fieldset button','Help me choose a door style');
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-manual-estimate="cnc"] fieldset button[aria-pressed="true"]')].some(el=>el.textContent.includes('Help me choose')));
+  assert.match(await page.$eval('[data-manual-estimate="cnc"] fieldset button[aria-pressed="true"]',el=>el.textContent),/Help me choose/);
   await page.select('[data-manual-type]','Wall cabinet');
   for(const [dimension,value] of [['width','30'],['height','42'],['depth','12']])await page.type('[data-manual-dimension="'+dimension+'"]',value);
   await page.$eval('[data-add-measured-cabinet]',el=>el.click());
