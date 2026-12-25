@@ -1,7 +1,8 @@
 // Browser smoke tests run ONLY against the local, isolated Next.js server.
 // Never permit access to external websites or send a real quote.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync, mkdirSync} from 'node:fs';
+import {join} from 'node:path';
 import puppeteer from 'puppeteer';
 import {createRequire} from 'node:module';
 const {validatePrivateCabinetPhotos} = createRequire(import.meta.url)('../lib/cabinet-private-photos.ts');
@@ -43,6 +44,13 @@ const assertUniformStoneCards = async page => {
 };
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
 const page = await browser.newPage();
+const reviewDir = process.env.LUX_REVIEW_DIR;
+if (reviewDir) mkdirSync(reviewDir,{recursive:true});
+const snapshot = async (name,fullPage=false) => {
+  if (!reviewDir) return;
+  await page.evaluate(()=>document.fonts.ready);
+  await page.screenshot({path:join(reviewDir,name+'.png'),fullPage});
+};
 const captured = [];
 const capturedMixed = [];
 const jkFixture={brand:{slug:'jk',name:'J&K Cabinetry',styles:[
@@ -130,6 +138,7 @@ try {
   assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"main [data-stone-card]"),0,'no repeated product grid on homepage');
   assert.equal(await page.evaluate(selector=>document.querySelectorAll(selector).length,"[data-estimate-cart-nav]"),1,'one guest estimate cart in navigation');
   assert.equal(await page.$eval('[data-estimate-cart-count]',el=>el.textContent),'0');
+  await snapshot('01-home-desktop',true);
   for(const [legacy,canonical] of [['/shop','/cabinets/styles'],['/products','/cabinets/styles'],['/cart','/cabinets/estimate-cart']]){
     await goto(legacy);
     assert.equal(new URL(page.url()).pathname,canonical,'legacy shortcut redirects to current catalog');
@@ -152,6 +161,7 @@ try {
   }, {}, firstStyle);
   await page.click(firstStyle);
   await page.waitForFunction(()=>document.querySelector('#century-door-styles [aria-pressed="true"]'));
+  await snapshot('03-door-selection-desktop');
   await page.click('[data-add-century-sku="B09"]');
   await page.waitForFunction(()=>document.querySelector('[data-estimate-cart-count]')?.textContent==='1');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('B09'));
@@ -167,6 +177,11 @@ try {
   await page.$eval('[data-cart-style="avalon"] button',el=>el.click());
   await page.waitForSelector('[data-cart-style="avalon"]',{hidden:true});
   assert.equal(await page.$eval('[data-cart-style="vista"] input',el=>el.value),'1');
+  if (reviewDir) {
+    await page.waitForFunction(()=>document.querySelector('[data-cart-style="vista"] [data-cart-style-photo]')?.naturalWidth>0);
+    const cartSection = await page.$('#estimate-cart');
+    await cartSection.screenshot({path:join(reviewDir,'04-estimate-cart-desktop.png')});
+  }
   await page.type('#cabinet-estimate-contact input[autocomplete="name"]','CI Test Customer');
   await page.type('#cabinet-estimate-contact input[autocomplete="email"]','ci-example@invalid.test');
   await page.type('#cabinet-estimate-contact input[autocomplete="tel"]','2025550101');
@@ -227,6 +242,7 @@ try {
   await goto('/cabinets/brands');
   await assertSingleHeader(page);
   await page.waitForSelector('a[href="/cabinets/brands/bryce"]');
+  await snapshot('02-brands-desktop',true);
   const cards = await page.$$eval('a[href^="/cabinets/brands/"]', nodes => nodes.length);
   assert.equal(cards, 13, '13 catalog-supported manufacturers visible');
   await page.waitForFunction(() => Object.keys(document.querySelector('[data-site-category="CABINETS"]') || {}).some(key => key.startsWith('__reactProps')));
@@ -312,6 +328,7 @@ try {
   await goto('/cabinets/brands');
   await assertSingleHeader(page);
   await page.waitForSelector('button[aria-label="Open navigation menu"]');
+  await snapshot('05-brands-mobile');
   await page.click('button[aria-label="Open navigation menu"]');
   const mobileToggle = 'button[aria-label="Toggle CABINETS submenu"]';
   await page.waitForFunction(selector => [...document.querySelectorAll(selector)].some(el => el.getClientRects().length > 0 && el.closest('[role="dialog"]')), { timeout: 20000 }, mobileToggle);

@@ -59,7 +59,15 @@ jobs:
             sleep 2
           done
           curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
-          npx tsx tests/cabinet-browser.mjs
+          LUX_REVIEW_DIR="$RUNNER_TEMP/lux-visual-review" npx tsx tests/cabinet-browser.mjs
+          printf '%s\n' 'Actual isolated website build, not a live deployment. The cart screenshot contains a synthetic local example; no real customer details. External requests were blocked and catalog endpoints simulated.' > "$RUNNER_TEMP/lux-visual-review/README.txt"
+      - name: Upload visual storefront review (public-safe screenshots only)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lux-visual-review
+          path: ${{ runner.temp }}/lux-visual-review/
+          if-no-files-found: error
+          retention-days: 7
 
 
       - name: Submit a synthetic cart to the built API and disposable MongoDB without external networking
