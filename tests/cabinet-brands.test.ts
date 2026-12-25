@@ -38,8 +38,8 @@ test('Bryce White Shaker quote selection survives querystring', () => {
 
 test('Fabuwood collection names are grouped under one manufacturer', () => {
   const fabuwood = cabinetBrands.find(b => b.slug === 'fabuwood');
-  assert.deepEqual(fabuwood?.collections, ['Allure', 'Quest', 'Value Premium', 'Valencia Vanity', 'Frameless Illume', 'Frameless Ovela']);
-  assert.equal(fabuwood?.styles.length, 10);
+  assert.deepEqual(fabuwood?.collections, ['Allure', 'Quest', 'Frameless Illume', 'Frameless Ovela']);
+  assert.equal(fabuwood?.styles.length, 14);
 });
 
 test('invalid manufacturer and style are not invented', () => {
@@ -149,19 +149,22 @@ test('Adornus finish selection carries into a quote and rejects unlisted finishe
 });
 
 
-test('Fabuwood owner-supplied 2026 photo ZIP provides ten explicit Allure and Quest door-finish matches', () => {
-  const brand = cabinetBrands.find(b => b.slug === 'fabuwood');
-  assert.ok(brand);
-  const expected = ["allure-fusion-frost","allure-galaxy-dove","allure-lavari-indigo","allure-luna-frost","allure-luxe-frost","allure-nexus-frost","quest-imperio-frost","quest-galaxy-stone","quest-fusion-linen","quest-luna-stone"];
-  assert.deepEqual(brand.styles.map(s => s.slug), expected);
-  assert.ok(brand.styles.every(s => !('price' in s) && !('cost' in s)));
-  const selected = brand.styles.find(s => s.slug === 'allure-lavari-indigo');
-  assert.ok(selected);
-  const selection = cabinetSelection('fabuwood', selected.slug);
-  assert.ok(selection);
-  assert.match(cabinetSelectionText(selection), /Collection: Allure/);
-  assert.match(cabinetSelectionText(selection), /Door style: Lavari/);
-  assert.match(cabinetSelectionText(selection), /Finish: Indigo/);
+test('Fabuwood 2026 source catalog publishes fourteen current door styles with verified named finishes',()=>{
+  const brand=cabinetBrands.find(b=>b.slug==='fabuwood')!;
+  assert.equal(brand.styles.length,14);
+  assert.equal(brand.styles.flatMap(s=>s.finishes??[]).length,233);
+  const galaxy=brand.styles.find(s=>s.slug==='allure-galaxy')!;
+  assert.ok(galaxy.finishes?.includes('Dove'));
+  assert.equal(cabinetSelection('fabuwood',galaxy.slug,'Dove')?.finish,'Dove');
+  assert.equal(cabinetSelection('fabuwood',galaxy.slug,'unknown')?.finish,undefined);
+  assert.ok(brand.styles.every(s=>!('price' in s)&&!('cost' in s)));
+});
+test('CNC 2026 source catalog publishes sixteen styles and 54 exact finish choices',()=>{
+  const brand=cabinetBrands.find(b=>b.slug==='cnc')!;
+  assert.equal(brand.styles.length,16);
+  assert.equal(brand.styles.flatMap(s=>s.finishes??[]).length,54);
+  assert.equal(cabinetSelection('cnc','dover','D10 - White')?.finish,'D10 - White');
+  assert.equal(cabinetSelection('cnc','dover','unknown')?.finish,undefined);
 });
 
 
@@ -192,7 +195,8 @@ test('cross-brand finder exposes every published door and named finish without i
   assert.equal(options.length, expected);
   assert.equal(new Set(options.map(o => o.id)).size, expected);
   assert.ok(options.every(o => !('price' in o) && !('cost' in o)));
-  assert.equal(filterCabinetDoors(options,{brand:'cnc'}).length,0);
+  assert.equal(filterCabinetDoors(options,{brand:'cnc'}).length,54);
+  assert.equal(filterCabinetDoors(options,{brand:'craft'}).length,0);
 });
 
 test('finder combines manufacturer, collection, door, finish and color without losing the selected quote finish', () => {

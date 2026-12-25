@@ -15,6 +15,17 @@ const nextConfig = {
   poweredByHeader: false, // Remove X-Powered-By header for security
   compress: true, // Enable gzip compression
 
+  // Route the retired public retail browsing entry points to the current estimate catalog.
+  async redirects() {
+    return [
+      {source:'/shop',destination:'/cabinets/styles',permanent:false},
+      {source:'/products',destination:'/cabinets/styles',permanent:false},
+      {source:'/bestsellers',destination:'/cabinets/styles',permanent:false},
+      {source:'/crazy-deals',destination:'/cabinets/styles',permanent:false},
+      {source:'/cart',destination:'/cabinets/estimate-cart',permanent:false},
+    ];
+  },
+
   // SEO optimizations
   trailingSlash: false, // Avoid duplicate content issues
 

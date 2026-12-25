@@ -120,8 +120,20 @@ const clickByText = async (selector, label) => {
 try {
   await page.setViewport({width: 1365, height: 900});
   await goto('/');
-  await page.waitForSelector('[data-catalog-hero] a[href="/cabinets/estimate-cart"]',{visible:true});
-  await page.waitForFunction(()=>[...document.querySelectorAll('[data-catalog-hero] img')].filter(img=>img.naturalWidth>0).length===3);
+  await assertSingleHeader(page);
+  await page.waitForSelector('[data-lux-hero] img',{visible:true});
+  await page.waitForFunction(()=>document.querySelector('[data-lux-hero] img')?.naturalWidth>0);
+  assert.equal(await page.$eval('main h1',els=>els.length),1,'one homepage headline');
+  assert.equal(await page.$eval('[data-lux-simple-footer]',els=>els.length),1,'one compact footer');
+  assert.equal(await page.$eval('[data-site-category-nav] [data-site-category]',els=>els.length),2,'only cabinet and countertop submenu categories');
+  assert.equal(await page.$eval('main section[aria-labelledby]',els=>els.length),3,'only three named content sections after the hero');
+  assert.equal(await page.$eval('main [data-stone-card]',els=>els.length),0,'no repeated product grid on homepage');
+  assert.equal(await page.$eval('[data-estimate-cart-nav]',els=>els.length),1,'one guest estimate cart in navigation');
+  assert.equal(await page.$eval('[data-estimate-cart-count]',el=>el.textContent),'0');
+  for(const [legacy,canonical] of [['/shop','/cabinets/styles'],['/products','/cabinets/styles'],['/cart','/cabinets/estimate-cart']]){
+    await goto(legacy);
+    assert.equal(new URL(page.url()).pathname,canonical,'legacy shortcut redirects to current catalog');
+  }
   await goto('/cabinets/brands/21st-century');
   await page.waitForSelector('[data-add-century-sku="B09"]:not(:disabled)');
   await page.waitForFunction(() => Object.keys(document.querySelector('[data-add-century-sku="B09"]')||{}).some(key=>key.startsWith('__reactProps')));
@@ -141,6 +153,7 @@ try {
   await page.click(firstStyle);
   await page.waitForFunction(()=>document.querySelector('#century-door-styles [aria-pressed="true"]'));
   await page.click('[data-add-century-sku="B09"]');
+  await page.waitForFunction(()=>document.querySelector('[data-estimate-cart-count]')?.textContent==='1');
   await page.waitForFunction(()=>document.querySelector('#estimate-cart')?.textContent?.includes('B09'));
   assert.ok(await page.$eval('#estimate-cart [data-cart-style-photo]', img => img.complete && img.naturalWidth > 0 && img.getAttribute('alt')?.includes('cabinet door sample')), 'selected door photo renders in estimate cart');
   assert.match(await page.$eval('#estimate-cart [data-cart-style-name]', el => el.textContent), /Avalon|Wild Wood|Aspen|Sedona|Gray Stone|Dove White Shaker|Charlton|Perla|Glacier|Sterling|Kingston|Nova|White Stone|Vista|Barley|Willow|Sierra/);
@@ -572,6 +585,12 @@ try {
   assert.ok(await page.evaluate(() => document.querySelector('main').scrollWidth <= window.innerWidth + 2),'finder fits on mobile');
   await clickByText('button','Reset all filters');
   await page.select('#finder-brand','cnc');
+  await page.waitForFunction(() => document.querySelector('[data-cabinet-result-count]')?.innerText.includes('54 door options'));
+  await page.select('#finder-door','Dover');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-cabinet-result]').length===2);
+  assert.ok(await page.$eval('main',el=>el.innerText.includes('D10 - White')));
+  await clickByText('button','Reset all filters');
+  await page.select('#finder-brand','craft');
   await page.waitForFunction(() => document.querySelector('[data-cabinet-result-count]')?.innerText.includes('0 door options'));
   assert.ok(await page.$eval('main',el=>el.innerText.includes('door catalog is not yet available online')));
   await clickByText('button','Clear filters');

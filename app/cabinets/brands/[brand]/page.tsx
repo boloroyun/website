@@ -26,7 +26,7 @@ export default async function CabinetBrandPage({ params: pending_params, searchP
       <Link href="/cabinets/estimate-cart" className="inline-block rounded-md border px-5 py-3 font-medium">View Cabinet Cart</Link>
     </div>
     {brand.guide && <a href={brand.guide} className="block mt-4 underline text-blue-700">View Door &amp; Color Guide</a>}
-    {!!brand.collections?.length && <section className="mt-10" aria-label="Cabinet collections"><h2 className="text-2xl font-semibold mb-4">Collections</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{brand.collections.map(collection => <div key={collection} className="bg-white rounded-lg shadow p-5"><h3 className="font-semibold">{collection}</h3><p className="mt-2 text-sm text-gray-600">Contact us for available styles and finishes</p><Link href={helpHref()} className="mt-3 inline-block text-blue-700 underline">Request a Quote</Link></div>)}</div></section>}
+    {!!brand.collections?.length && !brand.styles.length && <section className="mt-10" aria-label="Cabinet collections"><h2 className="text-2xl font-semibold mb-4">Collections</h2><div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{brand.collections.map(collection => <div key={collection} className="bg-white rounded-lg shadow p-5"><h3 className="font-semibold">{collection}</h3><p className="mt-2 text-sm text-gray-600">Contact us for available styles and finishes</p><Link href={helpHref()} className="mt-3 inline-block text-blue-700 underline">Request a Quote</Link></div>)}</div></section>}
     {(brand.styles.length ? <section className="mt-10"><h2 className="text-2xl font-semibold mb-4">Door styles and finishes</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">{brand.styles.map(style => <article key={style.slug} className="bg-white p-6 rounded-lg shadow">
         <div className="h-64 mb-4 bg-gray-100 rounded-md flex items-center justify-center overflow-hidden"><CabinetPhoto src={style.image} alt={brand.name + ' ' + style.name + ' cabinet door'} width={400} height={400} className="w-full h-full object-contain" fallback="Door photo pending verification" /></div>
@@ -35,14 +35,14 @@ export default async function CabinetBrandPage({ params: pending_params, searchP
         {style.code && <p className="text-sm text-gray-600 mt-1">Style code: {style.code}</p>}
         {style.collection && <p>Collection: {style.collection}</p>}{style.finish && <p>Finish: {style.finish}</p>}
         <div className="mt-4 flex flex-wrap gap-2 items-center">
-          <Link href={chooseSizes(style.slug)} className={button} aria-label={'Choose sizes for '+style.name}>Choose Cabinet Sizes</Link>
+          {!style.finishes?.length&&<Link href={chooseSizes(style.slug)} className={button} aria-label={'Choose sizes for '+style.name}>Choose Cabinet Sizes</Link>}
           {!isCentury&&!style.finishes?.length&&<Link href={helpHref(style.slug)} className="text-blue-700 underline text-sm" aria-label={'Request a Quote for '+style.name}>Request a Quote</Link>}
         </div>
-        {!!style.finishes?.length&&<form action="/cabinets/estimate-cart#cabinet-estimate-contact" method="get" className="mt-4">
-          <input type="hidden" name="help" value="1"/><input type="hidden" name="brand" value={brand.slug}/><input type="hidden" name="style" value={style.slug}/>
-          <label htmlFor={'finish-'+style.slug} className="block text-sm font-medium mb-2">Select finish for direct quote</label>
+        {!!style.finishes?.length&&<form action={'/cabinets/brands/'+brand.slug+'#cabinet-sizes'} method="get" className="mt-4">
+          <input type="hidden" name="style" value={style.slug}/>
+          <label htmlFor={'finish-'+style.slug} className="block text-sm font-medium mb-2">Choose a finish</label>
           <select name="finish" id={'finish-'+style.slug} required defaultValue="" className="block w-full bg-white border border-gray-300 rounded-md p-2 mb-3"><option value="" disabled>Select a finish</option>{style.finishes.map(f=><option key={f}>{f}</option>)}</select>
-          <button type="submit" className="text-sm text-blue-700 underline" aria-label={'Request a Quote for '+style.name}>Request a Quote</button>
+          <button type="submit" className={button} aria-label={'Choose sizes for '+style.name}>Choose Cabinet Sizes</button>
         </form>}
       </article>)}</div></section> : <p className="mt-8 text-gray-600">Contact us for available styles and finishes</p>)}
     {isCentury?<CenturyProductBrowser initialStyle={initialStyle}/>:<BrandEstimateBuilder key={brand.slug} brand={brand} initialStyle={initialStyle} initialFinish={initialFinish}/>}
