@@ -1,3 +1,4 @@
+import {stoneCatalog,stoneCatalogKey} from '../lib/stone-catalog';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -101,4 +102,21 @@ test('private photos save atomically with estimate but stay out of all mail cont
   assert.equal(mails.length,2);
   assert.match(mails[0].text,/Private project photos: 1/);
   for(const mail of mails){assert.ok(!JSON.stringify(mail).includes(record.privatePhotos[0].jpegBase64));assert.ok(!JSON.stringify(mail).includes('res.cloudinary.com'));}
+});
+
+test('one project keeps the cabinet, matching vanity and verified supplier stone',()=>{
+  const stone=stoneCatalog[0];
+  const top={kind:'manual',category:'Countertop',brandSlug:'countertops',styleSlug:'slab',stoneKey:stoneCatalogKey(stone),quantity:1};
+  const vanity={kind:'manual',brandSlug:a.brandSlug,styleSlug:a.styleSlug,category:'Vanity cabinet',width:36,depth:21,quantity:1};
+  const items=addBasketLine(addBasketLine(addBasketLine([],a),vanity),top);
+  const restored=readBasket(JSON.stringify({items}),randomUUID);
+  const input={...req,items:publicBasketPayload(restored.items),service:'Materials only'};
+  const saved=validateCabinetRequest(input,lookup);
+  assert.equal(saved.items.length,3);
+  assert.equal(saved.items[1].display.label,'Vanity cabinet');
+  assert.equal(saved.items[2].display.styleName,stone.name);
+  assert.ok(saved.items[2].display.brandName.includes(stone.supplier));
+  assert.equal(addBasketLine(items,top)[2].quantity,2);
+  assert.throws(()=>validateCabinetRequest({...input,items:[{...top,stoneKey:'["unknown","","","unlisted"]'}]},lookup));
+  assert.throws(()=>addBasketLine(items,{...top,quantity:-1}));
 });

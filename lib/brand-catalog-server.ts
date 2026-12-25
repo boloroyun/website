@@ -1,10 +1,11 @@
+import { configureLuxDatabase } from './lux-runtime-database';
 import 'server-only';
 import {MongoClient} from 'mongodb';
 import {BRAND_CATALOG_COLLECTION,publicBrandCatalog} from './brand-catalog';
 import {cabinetBrands} from './cabinet-brands';
 let connection:Promise<MongoClient>|undefined;
 async function database(){
-  const url=process.env.DATABASE_URL;
+  const url=configureLuxDatabase();
   if(!url)throw new Error('Catalog database not configured');
   if(!connection){
     const client=new MongoClient(url,{serverSelectionTimeoutMS:5000});

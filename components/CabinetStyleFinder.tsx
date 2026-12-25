@@ -1,6 +1,6 @@
 'use client';
 
-import {useMemo,useState} from 'react';
+import {useMemo,useState,useEffect} from 'react';
 import Link from 'next/link';
 import CabinetPhoto from '@/components/CabinetPhoto';
 import {cabinetBrands} from '@/lib/cabinet-brands';
@@ -20,6 +20,8 @@ export default function CabinetStyleFinder() {
   const [finish,setFinish] = useState('');
   const [sort,setSort] = useState<CabinetSort>('brand');
   const [photoOnly,setPhotoOnly] = useState(false);
+  const [visibleCount,setVisibleCount]=useState(24);
+  useEffect(()=>setVisibleCount(24),[query,brand,collection,door,color,finish,photoOnly,sort]);
 
   const brandOptions = allOptions.filter(o => !brand || o.brand.slug === brand);
   const collectionOptions = uniqueCatalogLabels(brandOptions.map(o => o.style.collection));
@@ -73,7 +75,7 @@ export default function CabinetStyleFinder() {
       {activeBrand && <Link href={'/cabinets/brands/'+activeBrand.slug} className="text-sm text-blue-700 underline">Visit {activeBrand.name}</Link>}
     </div>
     {results.length ? <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-      {results.map(({id,brand:manufacturer,style,finish,color:family,href,helpHref})=><article key={id} data-cabinet-result className="flex flex-col bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
+      {results.slice(0,visibleCount).map(({id,brand:manufacturer,style,finish,color:family,href,helpHref})=><article key={id} data-cabinet-result className="flex flex-col bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm">
         <div className="aspect-square bg-gray-100 relative">
           <CabinetPhoto src={style.image} alt={manufacturer.name+' '+style.name+' cabinet door'} width={400} height={400} className="w-full h-full object-contain" fallback="Door photo pending verification" />
         </div>
@@ -96,5 +98,6 @@ export default function CabinetStyleFinder() {
         {activeBrand && <Link href={'/cabinets/brands/'+activeBrand.slug} className="text-blue-700 underline">Explore {activeBrand.name}</Link>}
       </div>
     </div>}
+    {results.length>visibleCount&&<div className="mt-7 text-center"><button type="button" onClick={()=>setVisibleCount(n=>n+24)} className="rounded-md border border-slate-300 bg-white px-6 py-3 font-semibold text-slate-800 hover:bg-slate-50">Show more styles ({results.length-visibleCount} remaining)</button></div>}
   </section>;
 }

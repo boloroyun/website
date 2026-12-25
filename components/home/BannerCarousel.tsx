@@ -121,8 +121,31 @@ const BannerCarousel = ({
     console.log('🎯 Selected image count:', images.length);
   }
 
-  // Always show the carousel now since we have static slides
-  // The empty state is no longer needed
+  // The bundled catalog remains usable before a new store has any banners.
+  if (!totalSlides) return (
+    <section data-catalog-hero className="bg-[#102f30] text-white">
+      <div className="mx-auto grid max-w-7xl gap-8 px-6 pt-12 pb-24 md:grid-cols-2 md:items-center md:gap-12 md:px-12 md:pt-20">
+        <div>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-[#e0c497]">Lux Cabinets &amp; Stones</p>
+          <h1 className="font-serif text-4xl leading-tight lg:text-6xl">Cabinets, countertops and vanities</h1>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-slate-100">Choose a cabinet style, then add countertops and matching vanities to your cart for one personalized estimate.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link href="/cabinets/styles" className="rounded-lg bg-white px-5 py-3 font-semibold text-[#102f30] hover:bg-slate-100">Choose cabinets</Link>
+            <Link href="/cabinets/estimate-cart" className="rounded-lg border border-white/70 px-5 py-3 font-semibold hover:bg-white/10">View estimate cart</Link>
+          </div>
+          <Link href="/countertops/supplier-catalog" className="mt-5 inline-block underline underline-offset-4">Browse countertop colors</Link>
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          {['aspen','vista','willow'].map(slug=>(
+            <Link key={slug} href={'/cabinets/brands/21st-century?style='+slug+'#cabinet-sizes'} className="group text-center">
+              <img src={'/images/cabinets/21st-century/'+slug+'.webp'} alt={'21st Century '+slug+' cabinet door'} className="aspect-[3/5] w-full rounded-lg bg-stone-50 object-contain p-2 group-hover:bg-white"/>
+              <span className="mt-3 block text-sm capitalize">{slug}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 
   return (
     <div

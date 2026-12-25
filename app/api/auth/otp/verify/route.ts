@@ -115,7 +115,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create session cookies
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const sessionData = {
       id: account.id,
       email: account.email,

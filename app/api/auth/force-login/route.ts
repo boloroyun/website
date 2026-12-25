@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
       image: null,
     };
 
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
 
     // Set authentication cookies
     cookieStore.set('auth-token', userData.id, {

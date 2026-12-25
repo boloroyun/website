@@ -1,7 +1,7 @@
 // Public, price-free shared cart. Server validates against the current catalog again.
 import {cabinetBrands} from './cabinet-brands';
 import {cleanMixedLine,mixedCartKey,MIXED_CART_MAX_LINES,type MixedCartLine} from './mixed-cabinet-cart';
-import {MANUAL_STYLE,manualCartKey,validateManualLine,type ManualLine} from './manual-cabinet-estimate';
+import {validateProjectMeasurements,MANUAL_STYLE,manualCartKey,validateManualLine,type ManualLine} from './manual-cabinet-estimate';
 import {validRequestId} from './21st-century-cart';
 
 export const BASKET_KEY='lux:cabinet-estimate:v2';
@@ -10,7 +10,8 @@ export type Selection={brandSlug:string;styleSlug:string;finish?:string};
 type Display={brandName?:string;styleName?:string;image?:string;label?:string;manufacturerSku?:string;dimensions?:string};
 export type CatalogBasketLine=MixedCartLine&{kind:'catalog';display?:Display};
 export type ManualBasketLine=Selection&ManualLine&{kind:'manual';display?:Display};
-export type BasketLine=CatalogBasketLine|ManualBasketLine;
+export type CountertopLine=Selection&Omit<ManualLine,'category'>&{kind:'manual';category:'Countertop';stoneKey:string;display?:Display};
+export type BasketLine=CatalogBasketLine|ManualBasketLine|CountertopLine;
 export type BasketDraft={items:BasketLine[];requestId:string;migratedKeys:string[]};
 const knownBrands=new Map(cabinetBrands.map(b=>[b.slug,b]));
 const safeText=(x:unknown,max:number)=>typeof x==='string'&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x)?x:undefined;
@@ -29,14 +30,23 @@ function cleanDisplay(v:unknown,selection:Selection):Display|undefined{
 }
 export function cleanBasketLine(raw:unknown):BasketLine{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('Invalid cabinet selection');
-  const v=raw as Record<string,unknown>,selection=cleanSelection(v),display=cleanDisplay(v.display,selection);
+  const v=raw as Record<string,unknown>;
+  if(v.kind==='manual'&&v.category==='Countertop'){
+    const stoneKey=safeText(v.stoneKey,600);
+    if(!stoneKey||v.brandSlug!=='countertops'||v.styleSlug!=='slab'||v.finish!=null||v.height!=null||v.requestedCode!=null)throw new Error('Choose a countertop from the catalog');
+    const parts=JSON.parse(stoneKey);
+    if(!Array.isArray(parts)||parts.length!==4||parts.some(x=>safeText(x,200)===undefined)||JSON.stringify(parts)!==stoneKey)throw new Error('Invalid countertop');
+    const {quantity,width,depth}=validateProjectMeasurements(v);
+    return {kind:'manual',category:'Countertop',brandSlug:'countertops',styleSlug:'slab',stoneKey,quantity,width,depth};
+  }
+  const selection=cleanSelection(v),display=cleanDisplay(v.display,selection);
   if(v.kind==='manual')return {...selection,...validateManualLine(v),kind:'manual',...(display?{display}:{})};
   if(v.kind!=='catalog'&&v.kind!==undefined)throw new Error('Invalid item type');
   return {...cleanMixedLine(v),kind:'catalog',...(display?{display}:{})};
 }
 export function basketLineKey(line:BasketLine):string{
   return line.kind==='catalog'?'catalog:'+mixedCartKey(line):
-    JSON.stringify(['manual',line.brandSlug,line.styleSlug,line.finish??'',line.category,line.requestedCode??'',line.width??null,line.height??null,line.depth??null]);
+    JSON.stringify(['manual',line.brandSlug,line.styleSlug,line.finish??'',line.category,line.category==='Countertop'?line.stoneKey:line.requestedCode??'',line.width??null,line.height??null,line.depth??null]);
 }
 export function addBasketLine(items:readonly BasketLine[],raw:unknown):BasketLine[]{
   const line=cleanBasketLine(raw),key=basketLineKey(line),index=items.findIndex(i=>basketLineKey(i)===key);
@@ -82,6 +92,10 @@ export function publicBasketPayload(items:readonly BasketLine[]):BasketLine[]{
   return items.map(item=>{const {display,...selection}=item;return cleanBasketLine(selection);});
 }
 export function basketDescription(line:BasketLine){
+  if(line.kind==='manual'&&line.category==='Countertop'){
+    const [supplier,brand,material,name]=JSON.parse(line.stoneKey) as string[];
+    return {brandName:[supplier,brand].filter(Boolean).join(' · '),styleName:name,label:'Countertop · '+material,image:undefined,manufacturerSku:undefined,dimensions:undefined};
+  }
   const brand=knownBrands.get(line.brandSlug),style=brand?.styles.find(s=>s.slug===line.styleSlug);
   return {brandName:line.display?.brandName??brand?.name??line.brandSlug,styleName:line.display?.styleName??style?.name??(line.styleSlug===MANUAL_STYLE?'Help me choose':line.styleSlug),image:line.display?.image??style?.image,
     label:line.display?.label??(line.kind==='manual'?line.category:'Cabinet'),manufacturerSku:line.kind==='catalog'?line.display?.manufacturerSku??line.sku:line.requestedCode,dimensions:line.display?.dimensions};

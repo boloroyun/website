@@ -1,0 +1,199 @@
+name: Fresh start isolated verification
+on:
+  push:
+    branches: [feature/lux-fresh-start-20261221]
+permissions:
+  contents: read
+jobs:
+  unit-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      DATABASE_URL: 'mongodb://127.0.0.1:27017/lux_cabinet_ci?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000'
+      MONGODB_URI: 'mongodb://127.0.0.1:27017/lux_cabinet_ci?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000'
+      NEXTAUTH_URL: 'http://127.0.0.1:3000'
+      NEXTAUTH_SECRET: 'ci-no-production-secrets-only'
+      ADMIN_API_BASE: 'http://127.0.0.1:3999'
+      NEXT_PUBLIC_ADMIN_API_BASE: 'http://127.0.0.1:3999'
+      SMTP_HOST: '127.0.0.1'
+      SMTP_PORT: '2525'
+      RESEND_API_KEY: 'ci-disabled'
+    steps:
+      - name: Checkout exact PR revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Verify clean target and report legacy references by filename only
+        run: |
+          node tests/lux-database.cjs
+          git grep -IlE "mongodb(\\+srv)?://|Error creating test (quote|pricing profile)" -- app lib actions components || true
+      - name: Use Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install without access to production secrets
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Generate Prisma client without database connection
+        run: npx prisma generate
+      - name: Verify cabinet menu and quote selection
+        run: npx tsx --test tests/cabinet-brands.test.ts tests/21st-century-sku-catalog.test.ts tests/21st-century-estimate-cart.test.ts tests/stone-catalog.test.ts tests/jk-catalog.test.ts tests/all-brand-estimates.test.ts tests/mixed-cabinet-cart.test.ts tests/shared-cabinet-workflow.test.ts tests/cabinet-private-photos.test.ts
+      - name: Verify locally hosted cabinet images
+        run: node scripts/verify-cabinet-images.mjs
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Next.js build without production credentials
+        run: npm run build
+      - name: Install isolated headless browser
+        run: npx puppeteer browsers install chrome
+      - name: Browser checks with localhost-only quote mock
+        run: |
+          npm run start -- -p 3100 > /tmp/lux-cabinet-next.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null; then break; fi
+            sleep 2
+          done
+          curl --fail --silent http://127.0.0.1:3100/cabinets/brands > /dev/null || { cat /tmp/lux-cabinet-next.log; exit 1; }
+          mkdir -p "$RUNNER_TEMP/lux-visual-review"
+          set -o pipefail
+          LUX_REVIEW_DIR="$RUNNER_TEMP/lux-visual-review" npx tsx tests/cabinet-browser.mjs 2>&1 | tee "$RUNNER_TEMP/lux-visual-review/browser-test.log"
+          printf '%s\n' 'Actual isolated website build, not a live deployment. The cart screenshot contains a synthetic local example; no real customer details. External requests were blocked and catalog endpoints simulated.' > "$RUNNER_TEMP/lux-visual-review/README.txt"
+      - name: Upload visual storefront review (public-safe screenshots only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lux-visual-review
+          path: ${{ runner.temp }}/lux-visual-review/
+          if-no-files-found: warn
+          retention-days: 7
+
+
+      - name: Submit a synthetic cart to the built API and disposable MongoDB without external networking
+        run: |
+          container=$(docker create mongo:8.0)
+          docker cp "$container:/usr/bin/mongod" "$RUNNER_TEMP/mongod"
+          docker rm "$container"
+          cat > "$RUNNER_TEMP/estimate-check.sh" <<'CHECK'
+          set -eu
+          dir=$(mktemp -d)
+          "$1" --dbpath "$dir" --bind_ip 127.0.0.1 --logpath "$dir/log" --fork
+          node node_modules/next/dist/bin/next start -H localhost -p 3111 &
+          pid=$!
+          trap 'kill "$pid" || true; "$1" --dbpath "$dir" --shutdown >/dev/null' EXIT
+          for i in $(seq 1 40); do
+            if curl -s -o /dev/null http://localhost:3111/api/cabinets/estimate; then break; fi
+            sleep 1
+          done
+          timeout 60 node <<'NODE'
+          const assert = require('node:assert/strict');
+          const {MongoClient} = require('mongodb');
+          const {randomUUID} = require('node:crypto');
+          const origin = 'http://localhost:3111';
+          const draft = {
+            formVersion:2, requestId:randomUUID(), mode:'cart',
+            name:'Synthetic Customer', email:'customer@example.test',
+            phone:'2025550101', service:'Cabinets only',
+            items:[
+              {kind:'catalog',brandSlug:'21st-century',styleSlug:'vista',sku:'B09',quantity:1},
+              {kind:'manual',brandSlug:'cnc',styleSlug:'help-me-choose',category:'Wall cabinet',width:30,height:42,quantity:2}
+            ],
+            privatePhotos:[require('./tests/synthetic-private-photo.json')]
+          };
+          async function post(data, status=200) {
+            const res = await fetch(origin+'/api/cabinets/estimate',{
+              method:'POST', headers:{origin,'Content-Type':'application/json'},
+              body:JSON.stringify(data), redirect:'error'
+            });
+            const result = await res.json();
+            assert.equal(res.status,status,result.message);
+            assert.ok(!JSON.stringify(result).includes('jpegBase64'));
+            return result;
+          }
+          (async()=>{
+            const client = new MongoClient('mongodb://127.0.0.1:27017/lux_cabinet_ci');
+            try {
+              await client.connect();
+              const records = client.db().collection('LuxCabinetEstimateRequest');
+              assert.equal(await records.countDocuments(),0);
+              const first = await post(draft);
+              assert.equal(first.saved,true);
+              assert.equal(first.notification,'failed');
+              assert.equal(first.confirmation,'failed');
+              const retry = await post(draft);
+              assert.equal(retry.alreadySaved,true);
+              assert.equal(retry.quoteId,first.quoteId);
+              await post({...draft,notes:'Changed details'},409);
+              assert.equal(await records.countDocuments(),1);
+              const saved = await records.findOne({_id:first.quoteId});
+              assert.equal(saved.notification,'failed');
+              assert.equal(saved.privatePhotoCount,1);
+              // The server removes JPEG metadata before storing the image.
+              const photo = Buffer.from(saved.privatePhotos[0].jpegBase64,'base64');
+              assert.equal(photo.length,saved.privatePhotos[0].bytes);
+              assert.equal(photo.readUInt16BE(0),0xffd8);
+              assert.equal(photo.readUInt16BE(photo.length-2),0xffd9);
+              assert.ok(!photo.includes(Buffer.from('JFIF')));
+              assert.ok(photo.length < Buffer.from(draft.privatePhotos[0].jpegBase64,'base64').length);
+              assert.deepEqual(saved.items.map(x=>x.quantity),[1,2]);
+              console.log('PASS real estimate API: mixed cart, private photo, mail outage, duplicate retry and conflict');
+                // Start a loopback-only SMTP sink after exercising the outage path.
+              const messages = [];
+              const sink = require('node:net').createServer(socket => {
+                let data = false, recipient = '', body = '';
+                const reply = line => socket.write(line+'\r\n');
+                reply('220 localhost');
+                require('node:readline').createInterface({input:socket,crlfDelay:Infinity}).on('line', line => {
+                  if (data && line !== '.') { body += line+'\n'; return; }
+                  if (data) {
+                    messages.push({recipient,body});
+                    data = false;
+                    reply('250 queued');
+                  } else if (/^EHLO /.test(line)) reply('250-localhost\r\n250 AUTH PLAIN');
+                  else if (/^AUTH PLAIN /.test(line)) reply('235 authenticated');
+                  else if (/^MAIL FROM:/.test(line)) { body = ''; reply('250 OK'); }
+                  else if (/^RCPT TO:/.test(line)) { recipient = line; reply('250 OK'); }
+                  else if (line === 'DATA') { data = true; reply('354 send data'); }
+                  else if (line === 'QUIT') socket.end('221 bye\r\n');
+                  else reply('500 unsupported');
+                });
+              });
+              await new Promise((resolve,reject)=>sink.once('error',reject).listen(2525,'127.0.0.1',resolve));
+              try {
+                const fresh = {...draft,requestId:randomUUID()};
+                const ok = await post(fresh);
+                assert.equal(ok.notification,'accepted');
+                assert.equal(ok.confirmation,'accepted');
+                assert.equal((await post(fresh)).alreadySaved,true);
+                assert.equal(messages.length,2);
+                const [owner,customer] = messages;
+                assert.match(owner.recipient,/<info@luxcabistones\.com>/i);
+                assert.match(customer.recipient,/<customer@example\.test>/i);
+                const decoded = msg => msg.body.replace(/=\n/g,'').replace(/=([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));
+                assert.ok(decoded(owner).includes('https://admin.example.test/dashboard/cabinet-estimates/'+ok.quoteId));
+                assert.ok(decoded(customer).includes(ok.quoteId));
+                assert.doesNotMatch(decoded(customer),/admin\.example\.test|dashboard\/cabinet-estimates/);
+                for (const msg of messages) assert.doesNotMatch(msg.body,/image\/jpeg|jpegBase64|Content-Disposition: attachment/i);
+                const row = await records.findOne({_id:ok.quoteId});
+                assert.equal(row.notification,'accepted');
+                assert.equal(row.confirmation,'accepted');
+                console.log('PASS isolated SMTP: two recipients, owner-only link, private photo excluded, retry sends no duplicates');
+              } finally { sink.close(); }
+              } finally {await client.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          NODE
+          CHECK
+          sudo unshare --net -- bash -c '
+            set -eu
+            ip link set lo up
+            exec runuser -u "$SUDO_USER" -- env -i PATH="$1" HOME="$2" NODE_OPTIONS=--dns-result-order=ipv4first CI=true NEXT_TELEMETRY_DISABLED=1 \
+              DATABASE_URL="mongodb://127.0.0.1:27017/lux_cabinet_ci" CABINET_ESTIMATE_DB_NAME=lux_cabinet_ci \
+              CABINET_ESTIMATES_ENABLED=true CABINET_PRIVATE_PHOTOS_ENABLED=true \
+              SMTP_HOST=127.0.0.1 SMTP_PORT=2525 SMTP_USER=fixture SMTP_PASS=fixture SMTP_FROM=fixture@example.test \
+              LUX_ADMIN_ESTIMATE_ORIGIN=https://admin.example.test \
+              bash "$3/estimate-check.sh" "$3/mongod"
+          ' _ "$PATH" "$HOME" "$RUNNER_TEMP"

@@ -316,7 +316,7 @@ export async function POST(req: Request) {
     });
 
     // Set authentication cookies
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userData = {
       id: user.id,
       email: user.email,

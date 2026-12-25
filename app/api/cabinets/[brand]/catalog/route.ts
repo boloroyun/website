@@ -4,7 +4,9 @@ import {loadBrandCatalog} from '@/lib/brand-catalog-server';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const headers={'Cache-Control':'no-store'};
-export async function GET(_request:Request,{params}:{params:{brand:string}}){
+export async function GET(_request:Request,{ params: pending }:{params: Promise<{brand:string}>}){
+  const params = await pending;
+
   if(!cabinetBrands.some(b=>b.slug===params.brand))return NextResponse.json({message:'Unknown cabinet brand'},{status:404,headers});
   try{
     const catalog=await loadBrandCatalog(params.brand);

@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 // Server action to handle complete logout
 export async function handleLogout() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
 
     // Clear all authentication-related cookies
     cookieStore.delete('auth-token');
@@ -34,7 +34,7 @@ export async function handleLogout() {
 // Server action for logout with redirect
 export async function logoutAndRedirect() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
 
     // Clear all authentication-related cookies
     cookieStore.delete('auth-token');
@@ -56,7 +56,7 @@ export async function logoutFormAction() {
   'use server';
 
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
 
     // Clear all authentication-related cookies
     cookieStore.delete('auth-token');

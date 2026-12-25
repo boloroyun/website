@@ -1,9 +1,6 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
-import TopBarWrapper from '@/components/TopBarWrapper';
-import Navbar from '@/components/Navbar';
-import MobileBottomBar from '@/components/MobileBottomBar';
 import Footer from '@/components/Footer';
 import { Toaster } from 'sonner';
 import { Toaster as CustomToaster } from '@/components/ui/toaster';
@@ -136,7 +133,6 @@ export default function RootLayout({
             <Providers>
               {/* The header is now handled within each page, not globally */}
               {children}
-              <MobileBottomBar />
               <Footer />
               <Toaster position="top-right" richColors />
               <CustomToaster />

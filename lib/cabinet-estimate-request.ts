@@ -1,4 +1,5 @@
 // Server-side validation and canonical snapshots; no list/dealer prices are accepted.
+import {stoneCatalog,stoneCatalogKey} from './stone-catalog';
 import {cabinetBrands} from './cabinet-brands';
 import {centuryItems} from './21st-century-catalog';
 import {validateEstimate,validateEstimateContact} from './21st-century-estimate';
@@ -46,6 +47,12 @@ export function validateCabinetRequest(raw:unknown,catalogFor:(slug:string)=>Bra
       const product=catalog.items.find(i=>i.sku===line.sku)!;
       selected={kind:'catalog',brandSlug:brand.slug,styleSlug:validated.styleSlug,...(validated.finish?{finish:validated.finish}:{}),sku:line.sku,quantity:line.quantity};
       display={brandName:brand.name,styleName:style.name,styleCode:style.code,collection:style.collection,manufacturerSku:product.manufacturerSku??product.sku,label:product.label,dimensions:product.dimensions,source:product.catalogSource??catalog.source,catalogPage:product.catalogPage};
+    }else if(line.category==='Countertop'){
+      const stone=stoneCatalog.find(item=>stoneCatalogKey(item)===line.stoneKey);
+      if(!stone)throw new Error('This countertop is no longer listed. Please choose another slab.');
+      selected=line;
+      display={brandName:[stone.supplier,stone.brand].filter(Boolean).join(' · '),styleName:stone.name,
+        label:'Countertop · '+stone.material,dimensions:manualDimensions(line),source:stone.source};
     }else{
       const selection=validateManualSelection(brand,line.styleSlug,line.finish);
       const style=brand.styles.find(s=>s.slug===line.styleSlug);
@@ -71,7 +78,7 @@ export function validateCabinetRequest(raw:unknown,catalogFor:(slug:string)=>Bra
 export function formatCabinetRequest(input:CabinetRequestInput,id:string):string{
   return ['New LUX cabinet estimate request — '+id,
     'Customer: '+input.name,'Email: '+input.email,'Phone: '+input.phone,'ZIP: '+(input.zipCode||'Not provided'),'Services: '+input.service,'Timeline: '+(input.timeline||'Not specified'),
-    input.mode==='help'?'Customer needs help with sizes.':'Selected cabinets: '+input.items.reduce((n,x)=>n+x.quantity,0)+' pieces',
+    input.mode==='help'?'Customer needs help with sizes.':'Selected items: '+input.items.reduce((n,x)=>n+x.quantity,0)+' pieces',
     ...(input.preference?['Preferred style: '+input.preference.brandName+' — '+input.preference.styleName+(input.preference.finish?' — '+input.preference.finish:'')]:[]),
     ...input.items.map((line,i)=>[i+1+'. '+line.display.brandName+' — '+line.display.styleName+(line.finish?' — '+line.finish:''),line.display.manufacturerSku,line.display.label,line.display.dimensions,'Qty '+line.quantity,line.kind==='manual'?'REQUESTED / VERIFY':null].filter(Boolean).join(' | ')),
     'Notes: '+(input.notes||'None'),'Private project photos: '+input.privatePhotos.length,'View project files in the private admin dashboard.'].join('\n');
