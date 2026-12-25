@@ -88,6 +88,15 @@ const clickByText = async (selector, label) => {
 
 try {
   await page.setViewport({width: 1365, height: 900});
+  await goto('/');
+  await assertSingleHeader(page);
+  assert.equal(await page.$eval('main h1',list=>list.length),1,'homepage has one main headline');
+  assert.ok(await page.$eval('main h1',h=>h.textContent.includes('Beautiful cabinets')));
+  assert.equal(await page.$eval('main a[href="/cabinets/brands"]',links=>links.length),2,'homepage has a clear cabinet entry without repeated product blocks');
+  assert.equal(await page.$eval('[data-lux-simple-footer]',els=>els.length),1,'homepage uses one compact footer');
+  assert.equal(await page.$eval('[data-site-category-nav] [data-site-category]',nodes=>nodes.length),2,'single navigation category row has only cabinets and countertops menus');
+  assert.equal(await page.$eval('main section',nodes=>nodes.length),5,'homepage keeps five focused sections');
+  assert.equal(await page.$eval('main [data-stone-card]',nodes=>nodes.length),0,'no repeated product tiles on homepage');
   await goto('/cabinets/brands/21st-century');
   await page.waitForSelector('[data-add-century-sku="B09"]');
   await page.waitForFunction(() => Object.keys(document.querySelector('[data-add-century-sku="B09"]')||{}).some(key=>key.startsWith('__reactProps')));
