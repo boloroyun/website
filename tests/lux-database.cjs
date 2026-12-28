@@ -52,18 +52,20 @@ assert.throws(()=>configure({...preview,LUX_FRESH_DB_PASSWORD:'fixture'}));
 configure({...preview});
 console.log('PASS production-only connection and password encoding');
 
+
 // Readiness accepts only the reviewed catalog counts and administrator-only initial records.
 const ready = require('../scripts/lux-ready-check.cjs');
-const fixture={AdminUser:[{active:true},{active:false}],User:[],LuxCabinetCatalog:[{_id:'jk',itemCount:451},{_id:'vita',itemCount:209},{_id:'adornus',itemCount:1125},{_id:'cnc',itemCount:1388},{_id:'fabuwood',itemCount:1461}],LuxCabinetPrivatePrice:[{}]};
+const fixture={AdminUser:[{username:'boloroyun',active:true,permissions:['all'],email:'owner@example.invalid'}],User:[],LuxCabinetCatalog:[{_id:'jk',itemCount:451},{_id:'vita',itemCount:209},{_id:'adornus',itemCount:1125},{_id:'cnc',itemCount:1388},{_id:'fabuwood',itemCount:1461}],LuxCabinetPrivatePrice:Object.entries({vita:418,adornus:1125,cnc:19822}).flatMap(([brand,count])=>Array.from({length:count},()=>({brand,currency:'USD'})))};
+function matches(x,filter){return Object.entries(filter).every(([k,v])=>v&&typeof v==='object'&&'$ne' in v?x[k]!==v.$ne:Array.isArray(x[k])?x[k].includes(v):x[k]===v);}
 const fakeClient=records=>class{
   async connect(){}
-  db(){return {databaseName:'lux_fresh_v1',listCollections:()=>({toArray:async()=>Object.keys(records).map(name=>({name}))}),collection:name=>({countDocuments:async(filter)=> (records[name]||[]).filter(x=>Object.entries(filter).every(([k,v])=>x[k]===v)).length,aggregate:()=>({toArray:async()=>records[name]||[]})})};}
+  db(){return {databaseName:'lux_fresh_v1',listCollections:()=>({toArray:async()=>Object.keys(records).map(name=>({name}))}),collection:name=>({countDocuments:async(filter)=> (records[name]||[]).filter(x=>matches(x,filter)).length,aggregate:()=>({toArray:async()=>records[name]||[]})})};}
   async close(){}
 };
 (async()=>{
   const approved={...prod,LUX_EXPECT_LEGACY_ROLE_ADMINS:'0'};
   await ready(approved,fakeClient(fixture));
-  for(const fixtureBad of [{...fixture,AdminUser:[]},{...fixture,Product:[{}]},{...fixture,User:[{role:'user'}]},{...fixture,LuxCabinetCatalog:fixture.LuxCabinetCatalog.slice(1)},{...fixture,LuxCabinetPrivatePrice:[]}])await assert.rejects(ready(approved,fakeClient(fixtureBad)));
+  for(const fixtureBad of [{...fixture,AdminUser:[]},{...fixture,Product:[{}]},{...fixture,User:[{role:'user'}]},{...fixture,LuxCabinetCatalog:fixture.LuxCabinetCatalog.slice(1)},{...fixture,LuxCabinetPrivatePrice:[]},{...fixture,AdminUser:[{...fixture.AdminUser[0],email:'admin@example.com'}]},{...fixture,AdminUser:[{...fixture.AdminUser[0],permissions:['read']}]},{...fixture,AdminUser:[...fixture.AdminUser,{active:false}]},{...fixture,LuxCabinetPrivatePrice:fixture.LuxCabinetPrivatePrice.slice(1)},{...fixture,LuxCabinetPrivatePrice:[{brand:'other',currency:'USD'},...fixture.LuxCabinetPrivatePrice.slice(1)]}])await assert.rejects(ready(approved,fakeClient(fixtureBad)));
   await assert.rejects(ready({...approved,LUX_EXPECT_LEGACY_ROLE_ADMINS:'1'},fakeClient(fixture)));
   await assert.rejects(ready(preview,fakeClient(fixture)));
   console.log('PASS prepared release verifies accounts, catalog counts and empty customer data');
