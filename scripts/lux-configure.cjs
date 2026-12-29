@@ -6,8 +6,22 @@ const check = require('./lux-database.cjs');
 function configure(env) {
   if (env.VERCEL_ENV !== 'production') {
     if (env.LUX_FRESH_DB_PASSWORD) throw Error('Production secret outside production');
+    if (env.VERCEL_ENV === 'preview') {
+      require('./lux-preview-config.cjs')(env);
+      // Prisma's DATABASE_URL is the authoritative staging connection. Validate
+      // BOTH supplied destinations independently before normalizing the alias.
+      // An alternate host, database, options or account is still rejected.
+      check({...env, MONGODB_URI:undefined});
+      if (new URL(env.DATABASE_URL).username !== 'lux_preview') throw Error('Unexpected staging account');
+      if (env.MONGODB_URI) {
+        check({...env, DATABASE_URL:env.MONGODB_URI, MONGODB_URI:undefined});
+        if (new URL(env.MONGODB_URI).username !== 'lux_preview') throw Error('Unexpected staging account');
+      }
+      env.MONGODB_URI = env.DATABASE_URL;
+      check(env);
+      return;
+    }
     check(env);
-    if (env.VERCEL_ENV === 'preview') require('./lux-preview-config.cjs')(env);
     return;
   }
   const password = env.LUX_FRESH_DB_PASSWORD;
