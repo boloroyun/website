@@ -4,7 +4,7 @@ import { getToken } from 'next-auth/jwt';
 /**
  * Middleware to handle authentication and route protection
  */
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   // We've removed the aggressive console overriding as it was breaking functionality
   // Logging is now handled more safely through the logger.ts utility
 
