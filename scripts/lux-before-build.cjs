@@ -13,12 +13,21 @@ async function beforeBuild(env){
   if(env.LUX_INITIAL_LAUNCH !== 'prepared') throw Error('Initial release requires owner-approved prepared data');
   await require('./lux-ready-check.cjs')(env,require('mongodb').MongoClient);
 }
-beforeBuild(process.env).catch(error=>{
-  const kind = error.code === 18 || error.code === 8000 ? 'authentication' :
-    error.code === 13 ? 'database permissions' :
-    ['ENOTFOUND','ENODATA','ESERVFAIL'].includes(error.code) ? 'DNS' :
-    error.name === 'MongoServerSelectionError' ? 'network or cluster availability' :
-    error.message === 'Existing collections' ? 'database already in use' : 'configuration or database access';
-  console.error('LUX release stopped: '+kind);
-  process.exitCode=1;
-});
+
+function reportSafePreviewFailure(error,env) {
+  const target=env.VERCEL_ENV==='preview'?'preview':env.VERCEL_ENV==='production'?'production':'missing-or-other';
+  const targetFlag=env.VERCEL_TARGET_ENV ? (env.VERCEL_TARGET_ENV==='preview'?'preview':'not-preview'):'unset';
+  let parsed=false,hostMatches=false,pathMatches=false,credentialsPresent=false;
+  try { const url=new URL(env.DATABASE_URL); parsed=true;hostMatches=url.hostname==='cluster0.07bgi0g.mongodb.net';pathMatches=url.pathname==='/lux_staging';credentialsPresent=!!url.username&&!!url.password; } catch {}
+  console.error('LUX preview check: '+JSON.stringify({target,targetFlag,branchMatches:env.VERCEL_GIT_COMMIT_REF==='feature/lux-fresh-start-20261221',isolationFlag:env.LUX_PREVIEW_ISOLATED==='true',databaseNameMatches:env.CABINET_ESTIMATE_DB_NAME==='lux_staging',databaseUrlPresent:!!env.DATABASE_URL,parsed,hostMatches,pathMatches,credentialsPresent,driverUrisMatch:!env.MONGODB_URI||env.MONGODB_URI===env.DATABASE_URL,productionSecretPresent:!!env.LUX_FRESH_DB_PASSWORD}));
+  const message=String(error?.message??'');
+  const known=/^Staging integration isolation check failed: [A-Z_][A-Z0-9_]*$/;
+  if(known.test(message)||['Staging-only test sign-in settings required','Unexpected preview target','Unexpected staging data','Not a staging preview','LUX database isolation check failed. Verify the deployment target, host and database name.'].includes(message)) console.error('LUX preview failure: '+message);
+  else if(error?.name==='MongoServerSelectionError')console.error('LUX preview failure: Atlas staging network or cluster unavailable.');
+  else if(error?.code===18||error?.code===8000)console.error('LUX preview failure: staging database authentication.');
+  else if(error?.code===13)console.error('LUX preview failure: staging database permissions.');
+  else if(['MongoParseError','MongoInvalidArgumentError'].includes(error?.name))console.error('LUX preview failure: staging database connection format.');
+  else if(['ENOTFOUND','ENODATA','ESERVFAIL'].includes(error?.code))console.error('LUX preview failure: staging DNS.');
+  else console.error('LUX preview failure: other preflight check.');
+}
+beforeBuild(process.env).catch(error=>{reportSafePreviewFailure(error,process.env);process.exitCode=1;});
