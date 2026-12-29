@@ -2,6 +2,7 @@
 const configure = require('./lux-configure.cjs');
 async function beforeBuild(env){
   configure(env);
+  if (env.VERCEL_ENV === 'preview') { await require('./lux-preview-ready.cjs')(env,require('mongodb').MongoClient); return; }
   if(env.VERCEL_ENV !== 'production') return;
   if(env.LUX_ADMIN_ESTIMATE_ORIGIN !== 'https://admin.luxcabistones.com' ||
     env.CABINET_ESTIMATES_ENABLED !== 'true' || env.CABINET_PRIVATE_PHOTOS_ENABLED !== 'true') {

@@ -7,6 +7,7 @@ function configure(env) {
   if (env.VERCEL_ENV !== 'production') {
     if (env.LUX_FRESH_DB_PASSWORD) throw Error('Production secret outside production');
     check(env);
+    if (env.VERCEL_ENV === 'preview') require('./lux-preview-config.cjs')(env);
     return;
   }
   const password = env.LUX_FRESH_DB_PASSWORD;

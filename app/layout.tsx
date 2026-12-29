@@ -94,7 +94,7 @@ export const metadata: Metadata = {
     shortcut: '/images/logo.jpeg',
     apple: '/images/logo.jpeg',
   },
-  robots: {
+  robots: process.env.VERCEL_ENV==='preview' ? {index:false,follow:false} : {
     index: true,
     follow: true,
     googleBot: {
@@ -132,21 +132,19 @@ export default function RootLayout({
           <ReactErrorRecovery>
             <Providers>
               {/* The header is now handled within each page, not globally */}
+              {process.env.VERCEL_ENV==='preview'&&<div role="status" className="bg-amber-50 text-amber-950 border-b border-amber-200 py-2 px-4 text-center text-sm">Private LUX staging preview · Use test data only. Real emails are disabled.</div>}
               {children}
               <Footer />
               <Toaster position="top-right" richColors />
               <CustomToaster />
-              <CrispChat />
+              {process.env.VERCEL_ENV!=='preview'&&<CrispChat />}
               <PerformanceMonitor />
             </Providers>
           </ReactErrorRecovery>
         </ErrorBoundary>
 
         {/* Cloudinary Upload Widget (for signed uploads) */}
-        <script
-          src="https://widget.cloudinary.com/v2.0/global/all.js"
-          async
-        ></script>
+        {process.env.VERCEL_ENV!=='preview'&&<script src="https://widget.cloudinary.com/v2.0/global/all.js" async></script>}
       </body>
     </html>
   );

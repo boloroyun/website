@@ -36,6 +36,7 @@ export async function POST(request:NextRequest){
   let input:ReturnType<typeof validateCabinetRequest>;
   try{input=validateCabinetRequest(raw,slug=>catalogs.get(slug));}
   catch(e){return fail(e instanceof Error?e.message:'Check your cabinet selections',400);}
+  if(process.env.VERCEL_ENV==='preview'&&(!/^[^@]+@example\.(test|invalid)$/i.test(input.email)||input.privatePhotos.length))return fail('Private preview: use a synthetic email address ending in @example.test and no project photos.',400);
   if(input.privatePhotos.length&&process.env.CABINET_PRIVATE_PHOTOS_ENABLED!=='true')return fail('Private photo storage is not yet enabled. Remove the photos to send the request without them, or contact LUX. Your cart is retained.',503);
   try{
     const db=await collection();
