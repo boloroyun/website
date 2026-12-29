@@ -31,9 +31,17 @@ const expected = {
 };
 const authKeys = ["NEXTAUTH_SECRET"];
 function checkPreview(env) {
-  if (env.VERCEL_ENV !== 'preview' ||
-      (env.VERCEL_TARGET_ENV && env.VERCEL_TARGET_ENV !== 'preview') ||
-      (env.VERCEL_GIT_COMMIT_REF && env.VERCEL_GIT_COMMIT_REF !== 'feature/lux-fresh-start-20261221')) throw Error('Unexpected preview target');
+  const legacy = (!env.VERCEL_TARGET_ENV || env.VERCEL_TARGET_ENV === 'preview') &&
+    (!env.VERCEL_GIT_COMMIT_REF || env.VERCEL_GIT_COMMIT_REF === 'feature/lux-fresh-start-20261221');
+  const shared = env.VERCEL_TARGET_ENV === 'lux-shared-staging' &&
+    env.VERCEL_GIT_COMMIT_REF === 'feature/lux-shared-backend-20261228' &&
+    /^lux-shared-[a-z0-9]+-boloroyuns-projects\.vercel\.app$/.test(env.VERCEL_URL || '');
+  if (env.VERCEL_ENV !== 'preview' || (!legacy && !shared)) throw Error('Unexpected preview target');
+  if (shared) {
+    const ws = env.LUX_WEBSITE_NEXTAUTH_SECRET, admin = env.LUX_ADMIN_NEXTAUTH_SECRET;
+    if (![ws, admin].every(v=>typeof v==='string'&&v.length>=32&&/^[A-Za-z0-9_-]+$/.test(v)) || ws===admin || (env.NEXTAUTH_SECRET && env.NEXTAUTH_SECRET !== ws)) throw Error('Staging-only test sign-in settings required');
+    env.NEXTAUTH_SECRET = ws;
+  }
   for (const [key,value] of Object.entries(expected)) if (env[key] !== value) throw Error('Staging integration isolation check failed: '+key);
   const secrets=authKeys.map(key=>env[key]);
   if (secrets.some(value=>typeof value!=='string'||value.length<32||!/^[A-Za-z0-9_-]+$/.test(value)) ||
