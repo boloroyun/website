@@ -16,8 +16,11 @@ export async function middleware(req: NextRequest) {
     const denied=()=>NextResponse.json({error:'Disabled in private staging preview'}, {status:403,headers:{'Cache-Control':'no-store'}});
     if (!read && !(req.method==='POST' && path==='/api/cabinets/estimate')) return denied();
     if (read && path==='/api/auth/session') return NextResponse.json({});
-    if (read && path.startsWith('/api/') && !/^\\/api\\/cabinets\\/[^/]+\\/catalog$/.test(path)) return denied();
-    if (read && !/^\\/(?:cabinets|countertops|contact|quote|images|fonts|icons|assets)(?:\\/|$)/.test(path) && path!=='/' && !/\\.(?:svg|png|jpg|jpeg|webp|avif|ico|woff2?|css|js|txt)$/.test(path)) return NextResponse.redirect(new URL('/',req.url));
+    if (read && path.startsWith('/api/')) {
+      if (!/^\/api\/cabinets\/[^/]+\/catalog$/.test(path)) return denied();
+      return NextResponse.next();
+    }
+    if (read && !/^\/(?:cabinets|countertops|contact|quote|images|fonts|icons|assets)(?:\/|$)/.test(path) && path!=='/' && !/\.(?:svg|png|jpg|jpeg|webp|avif|ico|woff2?|css|js|txt)$/.test(path)) return NextResponse.redirect(new URL('/',req.url));
     return NextResponse.next();
   }
 
