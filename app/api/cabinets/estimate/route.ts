@@ -1,3 +1,4 @@
+import { configureLuxDatabase } from '@/lib/lux-runtime-database';
 import {NextRequest,NextResponse} from 'next/server';
 import {MongoClient} from 'mongodb';
 import {loadBrandCatalog} from '@/lib/brand-catalog-server';
@@ -13,7 +14,7 @@ const response=(body:object,status=200)=>NextResponse.json(body,{status,headers:
 const fail=(message:string,status:number)=>response({success:false,message},status);
 let connection:Promise<MongoClient>|undefined;
 async function collection(){
-  const url=process.env.DATABASE_URL,expected=process.env.CABINET_ESTIMATE_DB_NAME;
+  const url=configureLuxDatabase(),expected=process.env.CABINET_ESTIMATE_DB_NAME;
   if(!url||!expected)throw new Error('Database target not configured');
   if(!connection){const client=new MongoClient(url,{serverSelectionTimeoutMS:5000});if(client.db().databaseName!==expected){await client.close();throw new Error('Wrong database');}connection=client.connect().catch(async err=>{connection=undefined;await client.close();throw err;});}
   return (await connection).db().collection<CabinetRequestRecord>(CABINET_REQUESTS_COLLECTION);
@@ -35,6 +36,7 @@ export async function POST(request:NextRequest){
   let input:ReturnType<typeof validateCabinetRequest>;
   try{input=validateCabinetRequest(raw,slug=>catalogs.get(slug));}
   catch(e){return fail(e instanceof Error?e.message:'Check your cabinet selections',400);}
+  if(process.env.VERCEL_ENV==='preview'&&(!/^[^@]+@example\.(test|invalid)$/i.test(input.email)||input.privatePhotos.length))return fail('Private preview: use a synthetic email address ending in @example.test and no project photos.',400);
   if(input.privatePhotos.length&&process.env.CABINET_PRIVATE_PHOTOS_ENABLED!=='true')return fail('Private photo storage is not yet enabled. Remove the photos to send the request without them, or contact LUX. Your cart is retained.',503);
   try{
     const db=await collection();

@@ -24,13 +24,13 @@ async function getRequest(id: string, token?: string) {
   return null;
 }
 
-export default async function PublicQuoteRequest({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { token?: string };
+export default async function PublicQuoteRequest({ params: pending_params, searchParams: pending_searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ token?: string }>;
 }) {
+  const params = await pending_params;
+  const searchParams = await pending_searchParams;
+
   const qr = await getRequest(params.id, searchParams.token);
 
   if (!qr) return notFound();

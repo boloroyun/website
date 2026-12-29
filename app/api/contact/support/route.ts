@@ -9,7 +9,7 @@ export const runtime = 'nodejs';
 // Get current user from cookies
 async function getCurrentUser() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const authToken = cookieStore.get('auth-token');
 
     if (!authToken) {

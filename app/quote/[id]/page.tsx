@@ -30,12 +30,12 @@ import {
 import { formatCurrency } from '@/lib/usa-utils';
 
 interface QuotePageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
-  searchParams: {
+  }>;
+  searchParams: Promise<{
     c?: string; // Crisp session ID for analytics
-  };
+  }>;
 }
 
 // Mock function to fetch quote data
@@ -103,10 +103,10 @@ async function getQuoteById(id: string) {
   return mockQuote;
 }
 
-export default async function QuotePage({
-  params,
-  searchParams,
-}: QuotePageProps) {
+export default async function QuotePage({ params: pending_params, searchParams: pending_searchParams }: QuotePageProps) {
+  const params = await pending_params;
+  const searchParams = await pending_searchParams;
+
   const quote = await getQuoteById(params.id);
 
   if (!quote) {

@@ -1,3 +1,4 @@
+import { configureLuxDatabase } from './lux-runtime-database';
 import 'server-only';
 import {MongoClient} from 'mongodb';
 import {JK_CATALOG_COLLECTION,JK_CATALOG_ID,publicJkCatalog} from './jk-catalog';
@@ -5,7 +6,7 @@ import {JK_CATALOG_COLLECTION,JK_CATALOG_ID,publicJkCatalog} from './jk-catalog'
 // Read the same configured MongoDB database as Prisma. Never access the private pricing collection here.
 let connection:Promise<MongoClient>|undefined;
 async function getDatabase(){
-  const url=process.env.DATABASE_URL;
+  const url=configureLuxDatabase();
   if(!url)throw new Error('Catalog database not configured');
   if(!connection){
     const client=new MongoClient(url,{serverSelectionTimeoutMS:5000});

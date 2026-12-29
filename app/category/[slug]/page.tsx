@@ -10,12 +10,14 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 interface CategoryPageProps {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
-export default async function CategoryPage({ params }: CategoryPageProps) {
+export default async function CategoryPage({ params: pending_params }: CategoryPageProps) {
+  const params = await pending_params;
+
   const { slug } = params;
   // Cabinet browsing is now manufacturer-first; preserve legacy product data.
   if (slug.toLowerCase() === 'cabinets') redirect('/cabinets/brands');

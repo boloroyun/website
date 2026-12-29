@@ -9,7 +9,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import SearchModal from './SearchModal';
 import { withCabinetMenu, withStoneMenu } from '@/lib/cabinet-navigation';
 
 interface NavItem {
@@ -24,7 +23,6 @@ interface CategoriesTopBarProps {
 }
 
 const CategoriesTopBar = ({ categories }: CategoriesTopBarProps) => {
-  const [searchOpen, setSearchOpen] = useState(false);
   const [openCategory, setOpenCategory] = useState<string | null>(null);
 
   return (
@@ -85,15 +83,7 @@ const CategoriesTopBar = ({ categories }: CategoriesTopBarProps) => {
 
           {/* Search Section */}
           <div className="flex items-center ml-4">
-            <button
-              onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-black transition-colors duration-200 border border-gray-300 rounded-md hover:border-gray-400 bg-white"
-            >
-              <Search className="w-3 h-3" />
-              <span className="hidden sm:inline">Search products...</span>
-              <span className="sm:hidden">Search</span>
-            </button>
-            {searchOpen && <SearchModal setOpen={setSearchOpen} />}
+            <Link href="/cabinets/styles" aria-label="Search cabinet styles and finishes" className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-600 hover:text-black border border-gray-300 rounded-md bg-white"><Search className="w-3 h-3"/><span className="hidden sm:inline">Find a cabinet style</span><span className="sm:hidden">Search</span></Link>
           </div>
         </div>
       </div>

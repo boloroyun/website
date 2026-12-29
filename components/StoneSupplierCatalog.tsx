@@ -104,12 +104,20 @@ export default function StoneSupplierCatalog() {
   // The URL is the filter state, so menu links, refresh, and back/forward
   // always select the same collection. Keep changes client-side for fast search.
   const searchParams = useSearchParams();
-  const query = searchParams.get('q') || '';
+  // Next updates useSearchParams in a transition. Controlled typing must update
+  // synchronously or a later keystroke can overwrite the previous one.
+  const urlQuery = searchParams.get('q') || '';
+  const [query, setQuery] = useState(urlQuery);
+  useEffect(() => {
+    const current = new URLSearchParams(window.location.search).get('q') || '';
+    if (current === urlQuery) setQuery(current);
+  }, [urlQuery]);
   const supplierParam = searchParams.get('supplier') || '';
   const supplier = stoneSuppliers.includes(supplierParam) ? supplierParam : '';
   const material = countertopMaterial(searchParams.get('material'));
   const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
   function updateFilters(changes: Record<string, string>, push = false) {
+    if (changes.q !== undefined) setQuery(changes.q);
     const params = new URLSearchParams(window.location.search);
     params.delete('page');
     for (const [key, value] of Object.entries(changes)) {
@@ -137,7 +145,7 @@ export default function StoneSupplierCatalog() {
   }
 
   const field = 'w-full rounded-md bg-white border border-gray-300 px-3 py-3 text-sm text-gray-900 focus-visible:ring-2 focus-visible:ring-blue-600';
-  const clearFilters = () => window.history.pushState(null, '', STONE_CATALOG_HREF);
+  const clearFilters = () => { setQuery(''); window.history.pushState(null, '', STONE_CATALOG_HREF); };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">

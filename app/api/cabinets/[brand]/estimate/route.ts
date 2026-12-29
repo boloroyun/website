@@ -22,7 +22,9 @@ function limited(key:string){
   return ++old.count>10;
 }
 const fail=(message:string,status:number)=>NextResponse.json({success:false,message},{status});
-export async function POST(request:NextRequest,{params}:{params:{brand:string}}){
+export async function POST(request:NextRequest,{ params: pending }:{params: Promise<{brand:string}>}){
+  const params = await pending;
+
   const brand=cabinetBrands.find(b=>b.slug===params.brand);
   if(!brand)return fail('Unknown cabinet brand',404);
   const origin=request.headers.get('origin');

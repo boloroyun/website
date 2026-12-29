@@ -13,29 +13,23 @@ import SocialMediaLinks from '@/components/SocialMediaLinks';
 import { getProductBySlug, getRelatedProductsByCategory } from '@/actions';
 import { getProductFeatures } from '@/lib/product-features';
 import { notFound } from 'next/navigation';
-import { default as dynamicImport } from 'next/dynamic';
+import ClickDebugger from '@/components/debug/LazyClickDebugger';
 import { ProductJsonLd, BreadcrumbJsonLd } from '@/components/SEO/JsonLd';
 
 // Force dynamic rendering to prevent build-time server action execution
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-// Import the click debugger component with no SSR
-const ClickDebugger = dynamicImport(
-  () => import('@/components/debug/ClickDebugger'),
-  {
-    ssr: false,
-  }
-);
-
 interface ProductPageProps {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 }
 
 // Server-side product page that fetches data based on slug
-const ProductPage = async ({ params }: ProductPageProps) => {
+const ProductPage = async ({ params: pending_params }: ProductPageProps) => {
+  const params = await pending_params;
+
   const { slug } = params;
 
   // Fetch product data

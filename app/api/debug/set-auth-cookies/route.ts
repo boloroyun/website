@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
 
     // Set the auth-token cookie (HttpOnly for security)
     cookieStore.set('auth-token', '68a13ec0703ecaee644cefc3', {

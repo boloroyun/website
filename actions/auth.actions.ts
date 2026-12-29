@@ -209,7 +209,7 @@ export async function verifyCode(email: string, code: string) {
     });
 
     // Set authentication cookies
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const userData = {
       id: user.id,
       email: user.email,
@@ -314,7 +314,7 @@ export async function resendVerificationCode(email: string) {
 
 // Logout user
 export async function logout() {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   cookieStore.delete('auth-token');
   redirect('/');
 }
@@ -322,7 +322,7 @@ export async function logout() {
 // Get current user from cookies
 export async function getCurrentUser() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const authToken = cookieStore.get('auth-token');
 
     if (!authToken) {

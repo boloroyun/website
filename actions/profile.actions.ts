@@ -17,7 +17,7 @@ function getPrisma() {
 // Get current user from cookies
 async function getCurrentUser() {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     console.log('🔍 Checking authentication cookies...');
 
     // First try to get the user ID from auth-token (HTTP-only cookie for security)
@@ -243,7 +243,7 @@ export async function updateUserInfo(username: string) {
     });
 
     // Update cookies with new username
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     const updatedUserData = {
       ...currentUser,
       username: updatedUser.username,

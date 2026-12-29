@@ -21,6 +21,7 @@ function safeError(error: unknown) {
 }
 // An accepted SMTP/API message is not proof of inbox delivery. Never log customer data.
 export async function deliverQuoteMail(mail: Mail): Promise<Delivery> {
+  if(process.env.VERCEL_ENV==='preview') return null; // Never send live mail in a private preview.
   const config = smtpConfig();
   if (config) {
     const transport = nodemailer.createTransport({

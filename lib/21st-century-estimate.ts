@@ -55,7 +55,7 @@ export function validateEstimateContact(o:Record<string,unknown>){
   const modern=o.formVersion===2;
   const requestId=text('requestId',36),service=text('service',100),timeline=text('timeline',80);
   if((modern||requestId)&&!validRequestId(requestId)) throw new Error('Invalid request reference');
-  if((modern||service)&&!serviceOptions('Cabinets').includes(service)) throw new Error('Select the services needed');
+  if((modern||service)&&![...serviceOptions('Cabinets'),...serviceOptions('Both'),...serviceOptions('Countertops')].includes(service)) throw new Error('Select the services needed');
   if(timeline&&!timelines.includes(timeline as typeof timelines[number])) throw new Error('Invalid timeline');
   const digits=phone.replace(/\D/g,'');
   if(modern&&(digits.length<7||digits.length>15)) throw new Error('Enter a valid phone number');
